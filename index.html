@@ -1,0 +1,1821 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BarBoards — The Experience Layer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0C0A09;
+  --room:#171210;
+  --panel:#201915;
+  --line:#3A2D25;
+  --hair:#2A211C;
+  --bone:#EFE7DA;
+  --dim:#9A8C7F;
+  --tally:#E23B2E;
+  --cue:#F0B03A;
+  --orange:#BF5700;
+  --good:#7FC08A;
+  --glass:#070706;
+  --bezel:#0E0C0B;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--room);
+  color:var(--bone);
+  font-family:"IBM Plex Sans",system-ui,sans-serif;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ── chrome ─────────────────────────────────────────── */
+.topbar{
+  position:fixed;top:0;left:0;right:0;height:44px;z-index:40;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--dim);
+  background:linear-gradient(180deg,rgba(12,10,9,.92),rgba(12,10,9,0));
+  pointer-events:none;
+}
+.topbar b{color:var(--bone);font-weight:600}
+.progress{position:fixed;top:0;left:0;height:2px;background:var(--cue);z-index:41;transition:width .45s cubic-bezier(.2,.7,.2,1)}
+
+.nav{
+  position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:40;
+  display:flex;align-items:center;gap:14px;
+  padding:7px 10px;border:1px solid var(--hair);border-radius:999px;
+  background:rgba(12,10,9,.86);backdrop-filter:blur(8px);
+}
+.nav button{
+  background:none;border:0;color:var(--dim);cursor:pointer;
+  font-family:"IBM Plex Mono",monospace;font-size:12px;padding:4px 8px;border-radius:6px;
+}
+.nav button:hover{color:var(--bone)}
+.nav button:focus-visible{outline:2px solid var(--cue);outline-offset:2px}
+.dots{display:flex;gap:6px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--line);border:0;padding:0;cursor:pointer;transition:background .2s,transform .2s}
+.dot[aria-current="true"]{background:var(--cue);transform:scale(1.4)}
+
+/* ── slides ─────────────────────────────────────────── */
+.deck{position:relative;height:100%;width:100%}
+.slide{
+  position:absolute;inset:0;
+  padding:70px 6vw 76px;
+  display:flex;flex-direction:column;justify-content:center;
+  opacity:0;visibility:hidden;transition:opacity .38s ease;
+  overflow:hidden;
+}
+.slide.on{opacity:1;visibility:visible}
+.slide.dark{background:var(--ink)}
+
+.eyebrow{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--cue);margin-bottom:14px;
+  display:flex;align-items:center;gap:10px;
+}
+.eyebrow::after{content:"";flex:1;height:1px;background:var(--hair);max-width:140px}
+
+h1,h2{font-family:"Anton",Impact,sans-serif;font-weight:400;letter-spacing:.005em;line-height:.92;text-transform:uppercase}
+h1{font-size:clamp(40px,7.4vw,96px)}
+h2{font-size:clamp(26px,3.7vw,50px)}
+.lede{font-size:clamp(14px,1.45vw,18px);line-height:1.6;color:#CDC2B4;max-width:60ch;margin-top:18px}
+.note{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.05em;color:var(--dim);line-height:1.75}
+
+/* ── the wall ───────────────────────────────────────── */
+.wallwrap{width:100%;display:flex;flex-direction:column;align-items:center;gap:14px}
+.wall{
+  position:relative;width:100%;max-width:1080px;
+  display:grid;gap:clamp(6px,1vw,14px);
+}
+.screen{position:relative;display:flex;flex-direction:column;gap:5px}
+.bezel{
+  position:relative;padding:4px;background:var(--bezel);
+  border:1px solid #2E2621;border-radius:4px;
+  box-shadow:0 10px 26px rgba(0,0,0,.55);
+}
+.glass{
+  position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--glass);
+  border-radius:1px;
+}
+.glass::after{
+  content:"";position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;
+}
+.wall.hit .glass::after{animation:flash .55s ease-out}
+@keyframes flash{0%{opacity:.55}100%{opacity:0}}
+
+.canvas{position:absolute;will-change:transform}
+.stage{position:absolute;inset:0}
+.row{position:absolute;left:0;width:100%;display:flex;align-items:center;justify-content:center}
+.row-full{top:0;height:100%}
+.row-top{top:0;height:50%}
+.row-bot{top:50%;height:50%}
+.word{
+  font-family:"Anton",Impact,sans-serif;text-transform:uppercase;
+  white-space:nowrap;line-height:1;color:#fff;
+  will-change:transform;
+  text-shadow:0 0 34px rgba(255,255,255,.16);
+}
+.word.orange{color:var(--orange);-webkit-text-stroke:0}
+.word.cream{color:#F6EFE2}
+
+.local{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:background-color 90ms linear}
+.local.texas{background:#FFFFFF}
+.local.fight{background:var(--orange)}
+.local.texas .word{color:var(--orange);text-shadow:none}
+.local.fight .word{color:#FFFFFF;text-shadow:none}
+.local.blank{background:#FFFFFF}
+.local.blank .word{opacity:0}
+.local .word{transition:opacity 90ms linear}
+
+.plate{
+  display:flex;align-items:center;gap:7px;
+  font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:#6E635B;
+}
+.tally{width:6px;height:6px;border-radius:50%;background:#3A2E26;transition:background .12s,box-shadow .12s}
+.wall.live .tally,.screen.hot .tally{background:var(--tally);box-shadow:0 0 8px var(--tally)}
+.screen.held .tally{background:var(--cue);box-shadow:0 0 8px var(--cue)}
+.screen.freed .tally{background:var(--good);box-shadow:0 0 8px var(--good)}
+.plate .slice{margin-left:auto;color:#8A7C70}
+
+/* ── controls ───────────────────────────────────────── */
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:center}
+.btn{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--bone);background:transparent;border:1px solid var(--line);
+  padding:8px 14px;border-radius:2px;cursor:pointer;transition:.18s;
+}
+.btn:hover{border-color:var(--cue);color:var(--cue)}
+.btn:focus-visible{outline:2px solid var(--cue);outline-offset:2px}
+.btn[aria-pressed="true"]{background:var(--cue);border-color:var(--cue);color:#140F0C}
+.beat{display:flex;gap:4px;align-items:center;margin-left:6px}
+.beat i{width:16px;height:3px;background:var(--line);border-radius:2px;transition:background .1s}
+.beat i.on{background:var(--cue)}
+
+/* ── layout blocks ──────────────────────────────────── */
+.split{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:clamp(24px,4vw,56px);align-items:center}
+.stack{display:flex;flex-direction:column;gap:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:26px}
+.card{border:1px solid var(--hair);border-top:2px solid var(--cue);padding:18px 16px 20px;background:rgba(255,255,255,.014)}
+.card h3{font-family:"Anton",sans-serif;font-weight:400;font-size:20px;text-transform:uppercase;letter-spacing:.02em;margin-bottom:8px}
+.card p{font-size:13.5px;line-height:1.6;color:#BFB4A6}
+.card .tag{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase;display:block;margin-bottom:10px}
+
+.equation{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-family:"Anton",sans-serif;font-size:clamp(18px,2.4vw,32px);text-transform:uppercase}
+.eqbox{border:1px solid var(--line);padding:10px 16px;background:rgba(255,255,255,.02)}
+.eqop{color:var(--cue)}
+.eqout{color:var(--cue);border-bottom:2px solid var(--cue);padding-bottom:4px}
+
+table.spec{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+table.spec td{padding:9px 10px;border-bottom:1px solid var(--hair);vertical-align:top;color:#C4B9AC}
+table.spec td:first-child{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);white-space:nowrap;width:1%}
+
+.flag{display:inline-flex;align-items:center;gap:7px;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:5px 9px;border:1px solid var(--line)}
+.flag.bad{color:var(--tally);border-color:rgba(226,59,46,.5)}
+.flag.good{color:var(--good);border-color:rgba(127,192,138,.45)}
+.flag.hold{color:var(--cue);border-color:rgba(240,176,58,.45)}
+
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,3vw,40px);align-items:start}
+.mini .wall{max-width:none}
+.mini .plate{font-size:9px}
+
+/* ── broadcast feed fill ────────────────────────────── */
+.feed{position:absolute;inset:0}
+.feed .pitch{position:absolute;inset:0;background:linear-gradient(168deg,#12291A,#1B4224 45%,#0E2115)}
+.feed .pitch::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(97deg,rgba(255,255,255,.045) 0 8px,transparent 8px 18px)}
+.feed .sweep{position:absolute;top:0;bottom:0;width:34%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.09),transparent);animation:sweep 5.5s linear infinite}
+@keyframes sweep{from{left:-40%}to{left:110%}}
+.feed .bug{position:absolute;left:6%;bottom:9%;display:flex;font-family:"IBM Plex Mono",monospace;
+  font-size:clamp(5px,.62vw,10px);letter-spacing:.06em;color:#fff}
+.feed .bug span{padding:2px 5px;background:rgba(7,7,6,.86)}
+.feed .bug .a{background:var(--orange)}
+.feed .bug .b{background:#7A1414}
+.cuecard{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#0A0908}
+.cuecard b{font-family:"Anton",sans-serif;font-weight:400;font-size:clamp(14px,2.4vw,34px);letter-spacing:.02em;color:var(--cue)}
+.cuecard s{font-family:"IBM Plex Mono",monospace;font-size:clamp(6px,.72vw,10px);letter-spacing:.16em;color:var(--dim);text-decoration:none}
+.cuecard.sponsor{background:#FFFFFF}
+.cuecard.sponsor b{color:var(--orange)}
+.cuecard.sponsor s{color:#6E635B}
+
+/* ── surfaces dashboard ─────────────────────────────── */
+.surfaces{display:grid;grid-template-columns:1.02fr 1fr;gap:clamp(20px,3vw,44px);align-items:center;margin-top:24px}
+.srow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;
+  padding:13px 14px;border:1px solid var(--hair);border-left:2px solid var(--line);
+  background:rgba(255,255,255,.014);cursor:pointer;transition:.2s}
+.srow:hover{background:rgba(255,255,255,.04)}
+.srow[aria-current="true"]{border-left-color:var(--cue);background:rgba(240,176,58,.05)}
+.srow .num{font-family:"Anton",sans-serif;font-size:22px;color:var(--line);line-height:1;width:22px}
+.srow[aria-current="true"] .num{color:var(--cue)}
+.srow .nm{font-family:"Anton",sans-serif;font-size:clamp(17px,1.8vw,24px);text-transform:uppercase;letter-spacing:.02em;line-height:1}
+.srow .meta{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.13em;color:var(--dim);margin-top:5px;text-transform:uppercase}
+.spane{border:1px solid var(--hair);padding:clamp(14px,1.8vw,22px);display:flex;flex-direction:column;gap:14px;background:rgba(255,255,255,.012)}
+.spane .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+
+/* ── dead-time lanes ────────────────────────────────── */
+.lanes{display:flex;flex-direction:column;gap:12px}
+.lane{display:grid;grid-template-columns:clamp(120px,13vw,170px) 1fr;gap:clamp(12px,1.8vw,24px);align-items:center}
+.lane .nm{font-family:"Anton",sans-serif;font-size:clamp(15px,1.6vw,21px);text-transform:uppercase;line-height:1}
+.lane .sub{font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.09em;color:var(--dim);margin-top:5px;line-height:1.6}
+.track{position:relative;height:clamp(34px,4.2vh,46px);border:1px solid var(--hair);background:rgba(255,255,255,.02);overflow:hidden}
+.trust{position:absolute;top:0;bottom:0;background:rgba(127,192,138,.16);border-right:1px solid var(--good)}
+.fog{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,rgba(226,59,46,.03),rgba(226,59,46,.20))}
+.cut{position:absolute;top:0;bottom:0;width:1px;background:var(--tally)}
+.cut i{position:absolute;top:3px;left:5px;font-family:"IBM Plex Mono",monospace;font-size:8.5px;
+  font-style:normal;letter-spacing:.12em;color:var(--tally);white-space:nowrap}
+.exp{position:absolute;top:50%;transform:translateY(-50%);height:15px;background:var(--cue);
+  animation:fit 4.4s ease-in-out infinite;transform-origin:left center}
+.exp b{position:absolute;left:7px;top:1px;font-family:"IBM Plex Mono",monospace;font-size:8.5px;
+  color:#140F0C;letter-spacing:.09em;font-weight:600;white-space:nowrap}
+@keyframes fit{0%,8%{opacity:0;transform:translateY(-50%) scaleX(.15)}
+  22%,88%{opacity:1;transform:translateY(-50%) scaleX(1)}100%{opacity:1;transform:translateY(-50%) scaleX(1)}}
+.ph{position:absolute;top:0;bottom:0;width:1px;background:rgba(239,231,218,.6);animation:phrun 4.4s linear infinite}
+@keyframes phrun{from{left:0}to{left:100%}}
+
+/* ── touchpoint plot ────────────────────────────────── */
+.plotwrap{display:grid;grid-template-columns:auto 1fr;gap:14px;margin-top:20px}
+.plot{position:relative;aspect-ratio:16/7.6;border:1px solid var(--hair);background:rgba(255,255,255,.014);
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:25% 25%}
+.pin{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;opacity:0;transition:opacity .45s}
+.plot.live .pin{opacity:1}
+.pin i{width:11px;height:11px;border-radius:50%;background:var(--cue);flex:none;box-shadow:0 0 0 4px rgba(240,176,58,.14)}
+.pin.amb i{background:#6E8FA8;box-shadow:0 0 0 4px rgba(110,143,168,.16)}
+.pin.big i{width:17px;height:17px;background:var(--tally);box-shadow:0 0 0 5px rgba(226,59,46,.16)}
+.pin span{font-family:"IBM Plex Mono",monospace;font-size:clamp(8px,.75vw,10.5px);letter-spacing:.07em;white-space:nowrap;color:#C4B9AC}
+.axy{writing-mode:vertical-rl;transform:rotate(180deg);display:flex;justify-content:space-between;align-items:center;
+  font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.axx{grid-column:2;display:flex;justify-content:space-between;font-family:"IBM Plex Mono",monospace;
+  font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-top:6px}
+
+/* ── the run ────────────────────────────────────────── */
+.runbar{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;width:100%;max-width:1080px}
+.tl{position:relative;height:30px;border:1px solid var(--hair);background:rgba(255,255,255,.02);overflow:hidden}
+.tl .seg{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding-left:7px;
+  font-family:"IBM Plex Mono",monospace;font-size:8.5px;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--dim);border-right:1px solid var(--hair);overflow:hidden;white-space:nowrap}
+.tl .seg.now{background:rgba(240,176,58,.10);color:var(--cue)}
+.tl .head{position:absolute;top:0;bottom:0;width:2px;background:var(--cue);z-index:3;transition:left .14s linear}
+.mtr{display:flex;align-items:center;gap:8px}
+.mtr .bars{display:flex;gap:2px;align-items:flex-end;height:20px}
+.mtr .bars i{width:4px;background:var(--line);transition:height .16s,background .16s}
+.mtr .ref{width:1px;height:22px;background:var(--tally)}
+.narr{display:flex;align-items:center;gap:12px;min-height:24px;width:100%;max-width:1080px;margin-top:10px}
+.narr .tagpill{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
+  padding:5px 9px;border:1px solid var(--cue);color:var(--cue);white-space:nowrap}
+.narr .t{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.04em;color:#C4B9AC;line-height:1.5}
+
+/* ── tabs ───────────────────────────────────────────── */
+.tabs{display:flex;gap:0;pointer-events:auto;align-items:stretch;height:100%}
+.tab{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+  background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
+  padding:0 16px;cursor:pointer;transition:.18s;height:100%;
+}
+.tab:hover{color:var(--bone)}
+.tab[aria-selected="true"]{color:var(--cue);border-bottom-color:var(--cue)}
+.tab:focus-visible{outline:2px solid var(--cue);outline-offset:-4px}
+.view{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .3s}
+.view.on{visibility:visible;opacity:1}
+
+/* ── room view ──────────────────────────────────────── */
+#view-room{display:flex;flex-direction:column;padding:52px 0 14px;background:var(--ink);overflow:hidden}
+.roomtop,.hud,.transport,.rnarr{padding-left:24px;padding-right:24px}
+.roomtop{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:2px}
+.roomtop h2{font-size:clamp(20px,2.4vw,30px)}
+.roomscaler{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.roomstage{width:1500px;height:600px;perspective:1500px;perspective-origin:50% 46%;flex:none;position:relative}
+.room{position:absolute;inset:0;transform-style:preserve-3d}
+
+.wall3{position:absolute;left:50%;top:50%;transform-style:preserve-3d}
+.wall3::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#1B1512,#0E0B09);
+  border:1px solid #241C17}
+.w-back{width:780px;height:440px;transform:translate(-50%,-50%) translateZ(-330px)}
+.w-left{width:700px;height:440px;transform:translate(-50%,-50%) translateX(-450px) rotateY(70deg)}
+.w-right{width:700px;height:440px;transform:translate(-50%,-50%) translateX(450px) rotateY(-70deg)}
+.w-left::before,.w-right::before{background:linear-gradient(180deg,#17110E,#0B0908)}
+.floor3{position:absolute;left:50%;top:50%;width:1000px;height:700px;
+  transform:translate(-50%,-50%) translateY(222px) rotateX(90deg);
+  background:radial-gradient(120% 80% at 50% 22%,#2A211A,#0C0908 68%);
+  border-top:1px solid #241C17}
+.floor3 .tbl{position:absolute;width:96px;height:96px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#3A2E24,#160F0B);box-shadow:0 0 46px rgba(0,0,0,.65)}
+
+.tv{position:absolute;transform-style:preserve-3d;transform:translateZ(2px)}
+.tvbez{position:relative;padding:3px;background:#080706;border:1px solid #2E2621;border-radius:3px;
+  box-shadow:0 6px 20px rgba(0,0,0,.7)}
+.tvglass{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#050505;border-radius:1px}
+.tvid{position:absolute;top:2px;left:3px;z-index:6;font-family:"IBM Plex Mono",monospace;
+  font-size:8px;letter-spacing:.1em;padding:1px 3px;background:rgba(0,0,0,.55);color:#fff;border-radius:1px}
+.tv.dimmed{opacity:.22;transition:opacity .3s}
+.tv.hl .tvbez{box-shadow:0 0 0 2px var(--hlc),0 6px 20px rgba(0,0,0,.7)}
+.tv.canvasgrp .tvbez{border-color:var(--cue)}
+
+/* stream fills — each source gets its own composition, not just a tint */
+.fx{position:absolute;inset:0;overflow:hidden}
+.sbug{position:absolute;left:4%;bottom:6%;display:flex;font-family:"IBM Plex Mono",monospace;
+  font-size:7px;letter-spacing:.03em;color:#fff;z-index:5}
+.sbug span{padding:1px 3px;background:rgba(0,0,0,.74)}
+
+/* A — football */
+.fx-a{background:linear-gradient(180deg,#1E5229,#0C2913)}
+.fx-a .yards{position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.15) 0 1px,transparent 1px 10%),
+             repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 6px,transparent 6px 12px)}
+.fx-a .ez{position:absolute;top:0;bottom:0;width:9%;background:rgba(191,87,0,.55)}
+.fx-a .ez.r{right:0;background:rgba(120,20,20,.55)}
+.fx-a .fdline{position:absolute;top:0;bottom:0;width:2px;background:#F5C518;box-shadow:0 0 5px rgba(245,197,24,.9)}
+.fx-a .scrim{position:absolute;top:0;bottom:0;width:2px;background:#5AACFF;opacity:.9}
+.fx-a .ball{position:absolute;top:52%;width:7px;height:5px;margin:-2px 0 0 -3px;border-radius:50%;
+  background:#EADCC4;box-shadow:0 0 6px rgba(255,255,255,.5)}
+
+/* B — quad box */
+.fx-b{background:#042527}
+.fx-b .q{position:absolute;width:47%;height:42%;border:1px solid #0F4C4F;
+  background:linear-gradient(160deg,#0A3E41,#062A2C);transition:none}
+.fx-b .q::after{content:"";position:absolute;left:8%;right:8%;top:52%;height:1px;background:rgba(255,255,255,.14)}
+.fx-b .q.hot{background:linear-gradient(160deg,#14767A,#0A4B4E);border-color:#35D6DA;
+  box-shadow:0 0 8px rgba(53,214,218,.45)}
+.fx-b .q0{left:2%;top:4%}.fx-b .q1{right:2%;top:4%}.fx-b .q2{left:2%;bottom:16%}.fx-b .q3{right:2%;bottom:16%}
+
+/* C — hoops */
+.fx-c{background:linear-gradient(180deg,#4A3184,#1A0F2E)}
+.fx-c .arc{position:absolute;left:50%;top:14%;width:74%;height:96%;transform:translateX(-50%);
+  border:2px solid rgba(255,255,255,.20);border-radius:50%}
+.fx-c .key{position:absolute;left:50%;top:0;width:30%;height:44%;transform:translateX(-50%);
+  border:2px solid rgba(255,255,255,.18);border-top:0;background:rgba(255,255,255,.05)}
+.fx-c .bball{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;
+  background:#E8862A;box-shadow:0 0 7px rgba(232,134,42,.85)}
+
+/* bingo card + player score — the two halves of a scoring moment */
+.bingo,.score{position:absolute;inset:0;background:#0A0908;display:flex;flex-direction:column;
+  align-items:center;justify-content:center}
+.bingo .grid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;
+  gap:.16em;width:3.4em;height:3.4em}
+.bingo .cel{border:1px solid rgba(240,176,58,.32);background:rgba(240,176,58,.07);border-radius:1px;
+  transition:none}
+.bingo .cel.d{background:#BF5700;border-color:#BF5700}
+.bingo .cel.hit{box-shadow:0 0 0 .11em #FFFFFF inset,0 0 .7em rgba(255,255,255,.55)}
+.bingo .cel.win{background:#F0B03A;border-color:#F0B03A}
+.bingo .cap{font-family:"Anton",sans-serif;font-size:1.05em;line-height:1;letter-spacing:.05em;
+  color:#F0B03A;margin-top:.4em;text-transform:uppercase;white-space:nowrap;min-height:1em}
+.score{gap:.12em}
+.score .pts{font-family:"Anton",sans-serif;font-size:1.9em;line-height:1;color:#F0B03A;letter-spacing:.01em}
+.score .who{font-family:"IBM Plex Mono",monospace;font-size:.6em;letter-spacing:.12em;
+  color:#9A8C7F;text-transform:uppercase;white-space:nowrap}
+.score .delta{font-family:"IBM Plex Mono",monospace;font-size:.62em;letter-spacing:.11em;
+  color:#7FC08A;text-transform:uppercase;white-space:nowrap;opacity:0;min-height:1em}
+.score.win{background:#BF5700}
+.score.win .pts{color:#FFFFFF}
+.score.win .who{color:rgba(255,255,255,.82)}
+.score.win .delta{color:#FFFFFF}
+
+/* D — house leaderboard */
+.fx-d{background:linear-gradient(180deg,#2A2109,#140F04)}
+.fx-d .rw{position:absolute;left:6%;right:6%;height:13%;background:rgba(240,176,58,.10);
+  border-left:2px solid rgba(240,176,58,.35);display:flex;align-items:center}
+.fx-d .rw i{display:block;height:44%;margin-left:6%;background:rgba(240,176,58,.45)}
+.fx-d .rw.hot{background:rgba(240,176,58,.32);border-left-color:#F0B03A}
+.fx-d .rw.hot i{background:#F0B03A}
+.fx-d .r0{top:12%}.fx-d .r1{top:29%}.fx-d .r2{top:46%}.fx-d .r3{top:63%}
+.ff{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.ff b{font-family:"Anton",sans-serif;font-weight:400;line-height:1;letter-spacing:.02em;white-space:nowrap}
+.ff s{font-family:"IBM Plex Mono",monospace;font-size:7.5px;letter-spacing:.14em;text-decoration:none;opacity:.8;white-space:nowrap}
+.slab{position:absolute;display:flex;align-items:center;justify-content:center}
+.slab .bigword{font-family:"Anton",sans-serif;white-space:nowrap;line-height:1;color:#fff;
+  text-transform:uppercase;text-shadow:0 0 30px rgba(255,255,255,.2)}
+
+/* room hud */
+.hud{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;margin-top:8px}
+.legend{display:flex;gap:8px;flex-wrap:wrap}
+.lchip{display:flex;align-items:center;gap:7px;border:1px solid var(--hair);padding:5px 9px;
+  font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#B9AEA1}
+.lchip i{width:9px;height:9px;border-radius:2px;flex:none}
+.lchip b{color:var(--dim);font-weight:400}
+.lchip.act{border-color:var(--bone);color:var(--bone)}
+.inspect{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.igrp{border:1px solid var(--hair);border-left:2px solid var(--cue);padding:5px 9px;
+  font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#B9AEA1;white-space:nowrap}
+.igrp em{font-style:normal;color:var(--dim)}
+.igrp.mirror{border-left-color:#6E8FA8}
+.igrp.solo{border-left-color:var(--good)}
+.igrp.aud{border-left-color:var(--tally);color:var(--tally)}
+
+.transport{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin-top:10px}
+.scrub{position:relative;height:26px;border:1px solid var(--hair);background:rgba(255,255,255,.02);cursor:pointer;overflow:hidden}
+.scrub .bseg{position:absolute;top:0;bottom:0;border-right:1px solid var(--hair);display:flex;align-items:center;
+  padding-left:6px;font-family:"IBM Plex Mono",monospace;font-size:8px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden}
+.scrub .bseg.now{background:rgba(240,176,58,.10);color:var(--cue)}
+.scrub .phead{position:absolute;top:0;bottom:0;width:2px;background:var(--cue);z-index:3}
+.rnarr{display:flex;align-items:center;gap:12px;margin-top:8px;min-height:22px}
+.rnarr .tagpill{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
+  padding:4px 9px;border:1px solid var(--cue);color:var(--cue);white-space:nowrap}
+.rnarr .t{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.04em;color:#C4B9AC;line-height:1.5}
+.clock{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--dim);white-space:nowrap}
+
+@media (max-width:860px){
+  .split,.surfaces,.plotwrap{grid-template-columns:1fr}
+  .hud{grid-template-columns:1fr}
+  .inspect{justify-content:flex-start}
+  .pair{grid-template-columns:1fr;gap:26px}
+  .slide{padding:62px 5vw 74px}
+  .plate{font-size:8px;letter-spacing:.08em}
+  .plate .slice{display:none}
+  .axy{display:none}
+  .lane{grid-template-columns:1fr;gap:8px}
+}
+@media (prefers-reduced-motion:reduce){
+  .word,.canvas{transition:none !important}
+  .exp,.ph,.sweep{animation:none !important}
+}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress" style="width:0"></div>
+<div class="topbar">
+  <div class="tabs" role="tablist">
+    <button class="tab" id="tab-room" role="tab" aria-selected="true" aria-controls="view-room">The room</button>
+    <button class="tab" id="tab-deck" role="tab" aria-selected="false" aria-controls="view-deck">Presentation</button>
+  </div>
+  <span id="counter">01 / 13</span>
+</div>
+
+<div class="view" id="view-deck">
+<div class="deck" id="deck">
+
+  <!-- 1 ─ COVER -->
+  <section class="slide dark" data-demo="cover">
+    <div class="wallwrap">
+      <div class="wall" id="w-cover" style="max-width:1180px"></div>
+    </div>
+    <div style="max-width:1180px;margin:30px auto 0;width:100%">
+      <div class="eyebrow">Product · experience library</div>
+      <h1>The room is the canvas</h1>
+      <p class="lede">A venue doesn't have twelve screens. It has one surface, cut into twelve outputs. Everything that follows is what you can write on that surface once you control the cut.</p>
+    </div>
+  </section>
+
+  <!-- 2 ─ OUTPUT SURFACE -->
+  <section class="slide" data-demo="surface">
+    <div class="eyebrow">01 — The unit of design</div>
+    <h2>Screens plus layout equals one output surface</h2>
+    <div class="equation" style="margin-top:26px">
+      <span class="eqbox"># of screens</span>
+      <span class="eqop">+</span>
+      <span class="eqbox">layout</span>
+      <span class="eqop">=</span>
+      <span class="eqout">output surface</span>
+    </div>
+    <p class="lede">Content is authored once against the surface, then sliced to outputs. Change the wall and the same cue re-fits — nothing is written per screen.</p>
+    <div class="wallwrap" style="margin-top:26px">
+      <div class="wall" id="w-surface" style="max-width:900px"></div>
+      <div class="controls" id="c-surface">
+        <span class="note" style="margin-right:6px">Layout</span>
+        <button class="btn" data-layout="4x1">4 × 1</button>
+        <button class="btn" data-layout="2x2">2 × 2</button>
+        <button class="btn" data-layout="3x2">3 × 2</button>
+        <button class="btn" data-layout="2x1">2 × 1</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 ─ SURFACES IN A VENUE -->
+  <section class="slide" data-demo="venue">
+    <div class="eyebrow">02 — Controller dashboard</div>
+    <h2>One venue, four surfaces</h2>
+    <p class="lede">The GM sees surfaces, not wiring. Each one carries its own screen count, layout, audio claim and state — and the coordinator only ever schedules against a surface that reports itself free.</p>
+    <div class="surfaces">
+      <div class="stack" id="srows"></div>
+      <div class="spane" id="spane"></div>
+    </div>
+  </section>
+
+  <!-- 4 ─ THREE GRAMMARS -->
+  <section class="slide">
+    <div class="eyebrow">03 — Taxonomy</div>
+    <h2>Three grammars for a wall</h2>
+    <p class="lede">Every coordinated experience is one of these three, or a sequence of them. They differ in what carries the meaning: space, opposition, or time.</p>
+    <div class="cards">
+      <div class="card">
+        <span class="tag">Grammar A · space</span>
+        <h3>Run-across</h3>
+        <p>One canvas, sliced. A single graphic travels the full width of the wall and the bezels become the cut. Needs frames from one compute module to look intentional.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Grammar B · opposition</span>
+        <h3>Call and response</h3>
+        <p>Regions of the wall address each other. Top row calls, bottom row answers, entering from opposite sides so the eye is pulled across the room.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Grammar C · time</span>
+        <h3>Alternation</h3>
+        <p>No motion across space at all — the wall divides in time. Each output holds one fixed word and one fixed colorway; every other screen drops out to white on the beat, and the room reads the chant instead of a graphic.</p>
+      </div>
+    </div>
+    <p class="note" style="margin-top:26px">Cues on the following slides run live. Arrow keys to advance.</p>
+  </section>
+
+  <!-- 5 ─ CUE 01 -->
+  <section class="slide dark" data-demo="td">
+    <div class="eyebrow">Cue 01 — Run-across · 4 × 1 · 2.6 s</div>
+    <h2 style="margin-bottom:22px">Touchdown</h2>
+    <div class="wallwrap">
+      <div class="wall" id="w-td"></div>
+      <div class="controls">
+        <button class="btn" id="b-td">Run cue</button>
+        <span class="note">Enters right, settles across all four outputs, holds two seconds</span>
+      </div>
+    </div>
+    <p class="note" style="margin-top:22px;max-width:70ch">The word is rendered once on a wall-wide canvas. Each output is a window onto that canvas at its own offset — which is exactly how the box works: one 4K render, sliced by the wall controller into four 1080p60 outputs.</p>
+  </section>
+
+  <!-- 6 ─ CUE 02 -->
+  <section class="slide dark" data-demo="dal">
+    <div class="eyebrow">Cue 02 — Call and response · 2 × 2 · 3.6 s</div>
+    <h2 style="margin-bottom:22px">Touchdown / Dallas</h2>
+    <div class="wallwrap">
+      <div class="wall" id="w-dal" style="max-width:760px"></div>
+      <div class="controls">
+        <button class="btn" id="b-dal">Run cue</button>
+        <span class="note">Wall black · Touchdown swoops in from the left · Dallas answers from the right</span>
+      </div>
+    </div>
+    <p class="note" style="margin-top:22px;max-width:70ch">Opposing entries do the work here. A single sweep reads as one graphic passing by; two sweeps meeting in the middle reads as the room answering itself, which is what a crowd chant actually is.</p>
+  </section>
+
+  <!-- 7 ─ CUE 03 -->
+  <section class="slide dark" data-demo="tf">
+    <div class="eyebrow">Cue 03 — Alternation · 4 × 1 · 8 beats</div>
+    <h2 style="margin-bottom:22px">Texas Fight</h2>
+    <div class="wallwrap">
+      <div class="wall" id="w-tf"></div>
+      <div class="controls">
+        <button class="btn" id="b-tf">Run cue</button>
+        <button class="btn" id="b-tf-tempo">Beat 600 ms</button>
+        <span class="beat" id="beat-tf"><i></i><i></i><i></i><i></i></span>
+      </div>
+    </div>
+    <p class="note" style="margin-top:22px;max-width:70ch">Nothing moves and nothing travels. Outputs 1 and 3 are always TEXAS — orange on white. Outputs 2 and 4 are always FIGHT — the inverse. The alternation is one pair dropping to a blank white field while the other carries the beat, so the wall never goes dark and the cue costs no cross-screen frame sync at all. Cheapest grammar to ship, loudest in the room.</p>
+  </section>
+
+  <!-- 8 ─ ADJACENCY -->
+  <section class="slide" data-demo="adj">
+    <div class="eyebrow">04 — The constraint on the library</div>
+    <h2>A split phrase has to read from both directions</h2>
+    <p class="lede">Rooms have a front row and a back row. If half the room reads the screens in the other order, the phrase still has to parse. This is a rule for the content library, not for the code.</p>
+    <div class="pair" style="margin-top:28px">
+      <div class="mini">
+        <div class="wall" id="w-adj-a" style="max-width:420px"></div>
+        <div style="margin-top:12px"><span class="flag bad">✕ Fails from the back row</span></div>
+        <p class="note" style="margin-top:8px">“DOWN TOUCH” is not a phrase. Split words break.</p>
+      </div>
+      <div class="mini">
+        <div class="wall" id="w-adj-b" style="max-width:420px"></div>
+        <div style="margin-top:12px"><span class="flag good">✓ Reads either way</span></div>
+        <p class="note" style="margin-top:8px">“FIGHT TEXAS” still parses. Two whole words, either order.</p>
+      </div>
+    </div>
+    <div class="controls" style="justify-content:flex-start;margin-top:22px">
+      <button class="btn" id="b-adj">Read from the back row</button>
+    </div>
+  </section>
+
+  <!-- 9 ─ WHAT DECIDES -->
+  <section class="slide">
+    <div class="eyebrow">05 — Coordinator and controller</div>
+    <h2>What decides whether a cue runs</h2>
+    <div class="split" style="margin-top:22px">
+      <div class="stack">
+        <div class="card">
+          <span class="tag">Coordinator</span>
+          <h3>What should happen</h3>
+          <p>Plans the arc of the night — which experiences, in what order, against the game state.</p>
+        </div>
+        <div class="card" style="border-top-color:var(--tally)">
+          <span class="tag">Controller</span>
+          <h3>What can happen now</h3>
+          <p>Which outputs are free, how adjacent they are, how long the window can be trusted, whether audio is claimed.</p>
+        </div>
+      </div>
+      <div>
+        <p class="note" style="margin-bottom:12px">Every cue declares the window it needs. It runs only if the trusted window is longer — and never past the hard cutoff into a break.</p>
+        <div class="lanes">
+          <div class="lane">
+            <div><div class="nm">Downtime</div><div class="sub">Start known · length known<br>Studio hour, pre-game</div></div>
+            <div class="track">
+              <div class="trust" style="left:0;width:100%"></div>
+              <div class="exp" style="left:2%;width:56%"><b>ANY CUE FITS · 4:00</b></div>
+              <div class="ph"></div>
+            </div>
+          </div>
+          <div class="lane">
+            <div><div class="nm">Known</div><div class="sub">Start uncertain · length known<br>Halftime — the feed signals the open</div></div>
+            <div class="track">
+              <div class="trust" style="left:26%;width:74%"></div>
+              <div class="exp" style="left:29%;width:44%"><b>ARMED · FIRES ON SIGNAL</b></div>
+              <div class="ph"></div>
+            </div>
+          </div>
+          <div class="lane">
+            <div><div class="nm">Ad time</div><div class="sub">Start detected · length unknown<br>Trust the minimum only</div></div>
+            <div class="track">
+              <div class="trust" style="left:0;width:44%"></div>
+              <div class="fog" style="left:44%;width:56%"></div>
+              <div class="exp" style="left:2%;width:34%"><b>SHORT CUES ONLY · 0:20</b></div>
+              <div class="cut" style="left:62%"><i>DON'T START PAST HERE</i></div>
+              <div class="ph"></div>
+            </div>
+          </div>
+        </div>
+        <div class="controls" style="justify-content:flex-start;margin-top:14px">
+          <span class="flag good">Trusted window</span>
+          <span class="flag hold">Cue</span>
+          <span class="flag bad">Unknown tail</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 ─ TOUCHPOINTS -->
+  <section class="slide" data-demo="tp">
+    <div class="eyebrow">06 — Touchpoints</div>
+    <h2>Cadence against complexity</h2>
+    <p class="lede">A night is a sequence of touchpoints, and they can't all be takeovers. The ambient layer runs constantly and costs the room nothing. The takeover is rare, loud, and claims audio. Everything else lives in between.</p>
+    <div class="plotwrap">
+      <div class="axy"><span>Takeover</span><span>Complexity</span><span>Ambient</span></div>
+      <div>
+        <div class="plot" id="plot"></div>
+        <div class="axx"><span>Rare</span><span>Cadence</span><span>Constant</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 ─ THE RUN -->
+  <section class="slide dark" data-demo="run">
+    <div class="eyebrow">07 — The run · main room feature wall · 4 × 1</div>
+    <h2 style="margin-bottom:20px">Ninety seconds of a break</h2>
+    <div class="wallwrap">
+      <div class="wall" id="w-run"></div>
+      <div class="runbar">
+        <div class="tl" id="runtl"><div class="head" id="runhead"></div></div>
+        <div class="mtr" title="Program audio, against held reference">
+          <span class="note">MIX</span>
+          <div class="bars" id="runbars"></div>
+          <div class="ref"></div>
+        </div>
+      </div>
+      <div class="narr">
+        <span class="tagpill" id="runtag">Standby</span>
+        <span class="t" id="runtxt">—</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 ─ SHIP ORDER -->
+  <section class="slide">
+    <div class="eyebrow">08 — Ship order</div>
+    <h2>One screen first, the wall second</h2>
+    <div class="cards" style="margin-top:26px">
+      <div class="card">
+        <span class="tag">V3 · now</span>
+        <h3>Full graphic, single screen</h3>
+        <p>The same content library, rendered whole on one output. No cross-screen coordination, so nothing depends on two compute modules staying in frame lock. Alternation cues are the exception — they work on day one, because time division needs no sync.</p>
+      </div>
+      <div class="card" style="border-top-color:var(--tally)">
+        <span class="tag">V4 · 3–4 months</span>
+        <h3>The wall</h3>
+        <p>Run-across and call-and-response, driven off one 4K canvas sliced to four outputs. This is the ambition every cue in this deck is authored against.</p>
+      </div>
+      <div class="card" style="border-top-color:var(--good)">
+        <span class="tag">Prerequisite</span>
+        <h3>The feature wall</h3>
+        <p>Installs designate roughly eight centerpiece screens out of a forty-screen bar. Without a named block with a front row and a back row, coordinated experiences have no surface to run on.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 ─ CLOSE -->
+  <section class="slide">
+    <div class="eyebrow">09 — What it comes down to</div>
+    <h2>Own three things, own the venue</h2>
+    <div class="cards" style="margin-top:26px">
+      <div class="card">
+        <span class="tag">01</span>
+        <h3>Switch inside the stream</h3>
+        <p>Take the break, hold the game. The room never feels handed off, and the feed itself is never modified.</p>
+      </div>
+      <div class="card">
+        <span class="tag">02</span>
+        <h3>Switch the audio</h3>
+        <p>One source out of the box, one held reference level, restored exactly on return. Too loud coming back is worse than too soft.</p>
+      </div>
+      <div class="card">
+        <span class="tag">03</span>
+        <h3>Schedule every stream</h3>
+        <p>Every output, every window, one coordinator deciding what the room does next.</p>
+      </div>
+    </div>
+    <p class="lede" style="margin-top:26px;max-width:74ch">Phase one is the September 1 stadium experience: live event data in, trivia and over-under on the feature wall during trusted windows, and the fight-song cue on arrangements we own — so it can start and stop wherever the break does.</p>
+  </section>
+
+</div>
+
+<nav class="nav">
+  <button id="prev" aria-label="Previous slide">←</button>
+  <span class="dots" id="dots"></span>
+  <button id="next" aria-label="Next slide">→</button>
+</nav>
+</div>
+
+<div class="view on" id="view-room">
+  <div class="roomtop">
+    <div>
+      <div class="eyebrow" style="margin-bottom:6px">Room simulation · 14 screens · 8 receivers · 4 broadcasts</div>
+      <h2>A night across the whole bar</h2>
+    </div>
+    <p class="note" style="max-width:44ch;text-align:right">Screens sharing a receiver show the same frame at the same moment. Two receivers on the same game are two independent switches — which is what makes a room-wide call and response possible.</p>
+  </div>
+
+  <div class="roomscaler" id="roomscaler">
+    <div class="roomstage" id="roomstage">
+      <div class="room" id="room">
+        <div class="floor3" id="floor3"></div>
+        <div class="wall3 w-left"  id="wall-left"></div>
+        <div class="wall3 w-right" id="wall-right"></div>
+        <div class="wall3 w-back"  id="wall-back"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div class="legend" id="legend"></div>
+    <div class="inspect" id="inspect"></div>
+  </div>
+
+  <div class="transport">
+    <button class="btn" id="r-play">Pause</button>
+    <div class="scrub" id="r-scrub"><div class="phead" id="r-head"></div></div>
+    <span class="clock" id="r-clock">0:00</span>
+  </div>
+  <div class="rnarr">
+    <span class="tagpill" id="r-tag">—</span>
+    <span class="t" id="r-txt">—</span>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const RM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ── wall construction ─────────────────────────────── */
+function buildWall(wall, cols, rows, slices){
+  wall.innerHTML = "";
+  wall.style.gridTemplateColumns = "repeat("+cols+",1fr)";
+  const n = cols*rows;
+  for(let i=0;i<n;i++){
+    const s = document.createElement("div");
+    s.className = "screen";
+    s.innerHTML =
+      '<div class="bezel"><div class="glass"><div class="canvas"></div></div></div>'+
+      '<div class="plate"><span class="tally"></span><span>Out '+String(i+1).padStart(2,"0")+'</span>'+
+      '<span class="slice">'+((slices&&slices[i])||"")+'</span></div>';
+    wall.appendChild(s);
+  }
+  wall.dataset.cols = cols; wall.dataset.rows = rows;
+}
+
+/* map every screen's canvas onto one wall-wide coordinate space */
+function syncCanvases(wall){
+  const wr = wall.getBoundingClientRect();
+  wall.querySelectorAll(".glass").forEach(function(g){
+    const gr = g.getBoundingClientRect();
+    const c = g.querySelector(".canvas");
+    if(!c) return;
+    c.style.width  = wr.width+"px";
+    c.style.height = wr.height+"px";
+    c.style.left   = -(gr.left-wr.left)+"px";
+    c.style.top    = -(gr.top-wr.top)+"px";
+  });
+  return wr;
+}
+
+function paintCanvases(wall, html){
+  wall.querySelectorAll(".canvas").forEach(function(c){ c.innerHTML = html; });
+}
+
+/* fit a word to a fraction of the wall width; returns its scale. */
+function fitWord(wall, selector, targetFrac, sizeFrac){
+  const wr = wall.getBoundingClientRect();
+  const els = wall.querySelectorAll(selector);
+  if(!els.length) return {scale:1, width:0, wallW:wr.width};
+  const fs = Math.max(10, wr.height*sizeFrac);
+  els.forEach(function(e){ e.style.visibility="hidden"; e.style.fontSize = fs+"px"; e.style.transform = "none"; });
+  const natural = els[0].getBoundingClientRect().width || 1;
+  const scale = (wr.width*targetFrac)/natural;
+  return {scale:scale, width:natural*scale, wallW:wr.width};
+}
+
+function show(els){ els.forEach(function(e){ e.style.visibility="visible"; }); }
+
+function move(els, from, to, dur, ease){
+  els.forEach(function(e){ e.style.transition="none"; e.style.transform=from; });
+  if(els[0]) void els[0].offsetWidth;
+  requestAnimationFrame(function(){
+    els.forEach(function(e){
+      e.style.visibility="visible";
+      e.style.transition="transform "+dur+"ms "+ease;
+      e.style.transform=to;
+    });
+  });
+}
+
+function flash(wall){
+  wall.classList.remove("hit"); void wall.offsetWidth; wall.classList.add("hit");
+  setTimeout(function(){ wall.classList.remove("hit"); }, 600);
+}
+
+/* fit a per-screen word inside its own glass */
+function fitLocal(wall, sizeFrac, cap){
+  const wr = wall.getBoundingClientRect();
+  wall.querySelectorAll("[data-t]").forEach(function(e){
+    e.style.fontSize = Math.max(10, wr.height*sizeFrac)+"px";
+    e.style.transform = "none";
+    const gw = e.parentElement.getBoundingClientRect().width;
+    const nat = e.getBoundingClientRect().width || 1;
+    e.style.transform = "scale("+Math.min(cap||1.7,(gw*0.84)/nat)+")";
+  });
+}
+
+/* ── DEMO: cover ───────────────────────────────────── */
+const cover = (function(){
+  const wall = document.getElementById("w-cover");
+  let timer=null;
+  function layout(){
+    if(!wall.children.length) buildWall(wall,4,1,["Bar","Boa","Rds",""]);
+    syncCanvases(wall);
+    paintCanvases(wall,'<div class="stage"><div class="row row-full"><span class="word cream" data-w>Barboards</span></div></div>');
+    syncCanvases(wall);
+    return fitWord(wall,'[data-w]',0.9,0.46);
+  }
+  function play(){
+    const f = layout();
+    const els = wall.querySelectorAll('[data-w]');
+    const off = (f.wallW+f.width)/2 + 40;
+    wall.classList.add("live");
+    if(RM){ show(els); els.forEach(function(e){e.style.transform="translateX(0px) scale("+f.scale+")";}); return; }
+    move(els,"translateX("+off+"px) scale("+f.scale+")","translateX(0px) scale("+f.scale+")",2200,"cubic-bezier(.16,.9,.24,1)");
+    clearTimeout(timer); timer=setTimeout(function(){ flash(wall); },2150);
+  }
+  return {enter:play, layout:function(){ const f=layout(); const e2=wall.querySelectorAll('[data-w]'); show(e2); e2.forEach(function(e){e.style.transform="translateX(0px) scale("+f.scale+")";}); }, leave:function(){clearTimeout(timer);}};
+})();
+
+/* ── DEMO: output surface (layout switcher) ────────── */
+const surface = (function(){
+  const wall = document.getElementById("w-surface");
+  const bar  = document.getElementById("c-surface");
+  const maps = {"4x1":[4,1],"2x2":[2,2],"3x2":[3,2],"2x1":[2,1]};
+  let current="4x1", timer=null;
+  function render(){
+    const m = maps[current];
+    buildWall(wall,m[0],m[1]);
+    syncCanvases(wall);
+    paintCanvases(wall,'<div class="stage"><div class="row row-full"><span class="word" data-w>Gameday</span></div></div>');
+    syncCanvases(wall);
+    const f = fitWord(wall,'[data-w]',0.88, m[1]>1?0.30:0.5);
+    const els = wall.querySelectorAll('[data-w]');
+    wall.classList.add("live");
+    bar.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.layout===current); });
+    if(RM){ show(els); els.forEach(function(e){e.style.transform="translateX(0px) scale("+f.scale+")";}); return; }
+    const off=(f.wallW+f.width)/2+40;
+    move(els,"translateX("+off+"px) scale("+f.scale+")","translateX(0px) scale("+f.scale+")",1400,"cubic-bezier(.16,.9,.24,1)");
+    clearTimeout(timer); timer=setTimeout(function(){flash(wall);},1360);
+  }
+  bar.addEventListener("click",function(e){
+    const b=e.target.closest("button[data-layout]"); if(!b) return;
+    current=b.dataset.layout; render();
+  });
+  return {enter:render, layout:render, leave:function(){clearTimeout(timer);}};
+})();
+
+/* ── DEMO: surfaces in a venue ─────────────────────── */
+const venue = (function(){
+  const SURF = [
+    {nm:"Main room",   n:8, cols:4, lay:"Feature 4 + flank 4", state:"live",
+     audio:"Claimed", note:"Carrying the broadcast. Feature block armed for the next break."},
+    {nm:"Bar rail",    n:5, cols:5, lay:"Strip of 5", state:"free",
+     audio:"Muted",   note:"Ambient layer only — leaderboard and house promos, no audio claim."},
+    {nm:"Corner booth",n:3, cols:3, lay:"Run of 3",   state:"held",
+     audio:"Muted",   note:"Private party hold. Coordinator is locked out of this surface until 9:00."},
+    {nm:"Patio",       n:6, cols:3, lay:"3 × 2 block",state:"free",
+     audio:"Claimed", note:"Second game, independent audio bus, independent schedule."}
+  ];
+  const rows = document.getElementById("srows");
+  const pane = document.getElementById("spane");
+  let sel = 0, iv = null;
+  const flagFor = function(s){
+    return s==="live" ? '<span class="flag bad">On air</span>'
+         : s==="free" ? '<span class="flag good">Free</span>'
+         : '<span class="flag hold">Held</span>';
+  };
+  function render(){
+    rows.innerHTML = SURF.map(function(s,i){
+      return '<div class="srow" data-i="'+i+'" tabindex="0" aria-current="'+(i===sel)+'">'+
+        '<span class="num">'+(i+1)+'</span>'+
+        '<div><div class="nm">'+s.nm+'</div><div class="meta">'+s.n+' screens · '+s.lay+'</div></div>'+
+        flagFor(s.state)+'</div>';
+    }).join("");
+    const s = SURF[sel];
+    pane.innerHTML =
+      '<div class="head"><div><div class="nm" style="font-family:Anton,sans-serif;font-size:26px;text-transform:uppercase">'+s.nm+'</div>'+
+      '<div class="meta" style="font-family:\'IBM Plex Mono\',monospace;font-size:9.5px;letter-spacing:.13em;color:var(--dim);margin-top:6px;text-transform:uppercase">'+
+      s.n+' screens · audio '+s.audio+'</div></div>'+flagFor(s.state)+'</div>'+
+      '<div class="wall" id="w-venue" style="max-width:none"></div>'+
+      '<p class="note" style="margin:0">'+s.note+'</p>';
+    const w = document.getElementById("w-venue");
+    buildWall(w, s.cols, Math.ceil(s.n/s.cols));
+    w.querySelectorAll(".screen").forEach(function(sc,i){
+      if(i >= s.n){ sc.style.visibility="hidden"; return; }
+      sc.classList.add(s.state==="live"?"hot":s.state==="held"?"held":"freed");
+      if(s.state==="live"){
+        sc.querySelector(".glass").innerHTML =
+          '<div class="feed"><div class="pitch"></div><div class="sweep"></div>'+
+          '<div class="bug"><span class="a">TEX</span><span>28</span><span class="b">OU</span><span>24</span><span>Q3 6:41</span></div></div>';
+      }
+    });
+    rows.querySelectorAll(".srow").forEach(function(el){
+      el.addEventListener("click", function(){ stop(); sel = +el.dataset.i; render(); });
+      el.addEventListener("keydown", function(e){
+        if(e.key==="Enter"||e.key===" "){ e.preventDefault(); stop(); sel=+el.dataset.i; render(); }
+      });
+    });
+  }
+  function stop(){ if(iv){ clearInterval(iv); iv=null; } }
+  function play(){
+    stop(); render();
+    if(RM) return;
+    iv = setInterval(function(){ sel=(sel+1)%SURF.length; render(); }, 3400);
+  }
+  return {enter:play, layout:render, leave:stop};
+})();
+
+/* ── DEMO: touchdown run-across ────────────────────── */
+const td = (function(){
+  const wall = document.getElementById("w-td");
+  const btn  = document.getElementById("b-td");
+  let timers=[];
+  function clear(){ timers.forEach(clearTimeout); timers=[]; }
+  function base(){
+    if(!wall.children.length) buildWall(wall,4,1,["Tou","Chd","Ow","N"]);
+    syncCanvases(wall);
+    paintCanvases(wall,'<div class="stage"><div class="row row-full"><span class="word" data-w>Touchdown</span></div></div>');
+    syncCanvases(wall);
+    return fitWord(wall,'[data-w]',0.94,0.55);
+  }
+  function play(){
+    clear();
+    const f = base();
+    const els = wall.querySelectorAll('[data-w]');
+    const settled = "translateX(0px) scale("+f.scale+")";
+    wall.classList.add("live");
+    if(RM){ show(els); els.forEach(function(e){e.style.transform=settled;}); return; }
+    const off=(f.wallW+f.width)/2+60;
+    move(els,"translateX("+off+"px) scale("+f.scale+")",settled,2600,"cubic-bezier(.14,.85,.2,1)");
+    timers.push(setTimeout(function(){ flash(wall); },2560));
+    timers.push(setTimeout(function(){
+      els.forEach(function(e){ e.style.transition="transform 260ms ease-out"; e.style.transform="translateX(0px) scale("+(f.scale*1.06)+")"; });
+    },2600));
+    timers.push(setTimeout(function(){
+      els.forEach(function(e){ e.style.transition="transform 400ms ease-in-out"; e.style.transform=settled; });
+    },2900));
+  }
+  btn.addEventListener("click",play);
+  return {enter:play, layout:function(){ const f=base(); const e2=wall.querySelectorAll('[data-w]'); show(e2); e2.forEach(function(e){e.style.transform="translateX(0px) scale("+f.scale+")";}); }, leave:clear};
+})();
+
+/* ── DEMO: touchdown / dallas ──────────────────────── */
+const dal = (function(){
+  const wall = document.getElementById("w-dal");
+  const btn  = document.getElementById("b-dal");
+  let timers=[];
+  function clear(){ timers.forEach(clearTimeout); timers=[]; }
+  function base(){
+    if(!wall.children.length) buildWall(wall,2,2,["Touch","Down","Dal","Las"]);
+    syncCanvases(wall);
+    paintCanvases(wall,
+      '<div class="stage">'+
+        '<div class="row row-top"><span class="word" data-a>Touchdown</span></div>'+
+        '<div class="row row-bot"><span class="word orange" data-b>Dallas</span></div>'+
+      '</div>');
+    syncCanvases(wall);
+    return { a: fitWord(wall,'[data-a]',0.92,0.30), b: fitWord(wall,'[data-b]',0.72,0.34) };
+  }
+  function play(){
+    clear();
+    const f = base();
+    const A = wall.querySelectorAll('[data-a]');
+    const B = wall.querySelectorAll('[data-b]');
+    const sA = "translateX(0px) scale("+f.a.scale+")";
+    const sB = "translateX(0px) scale("+f.b.scale+")";
+    wall.classList.add("live");
+    if(RM){ show(A); show(B); A.forEach(function(e){e.style.transform=sA;}); B.forEach(function(e){e.style.transform=sB;}); return; }
+    const offA=(f.a.wallW+f.a.width)/2+60, offB=(f.b.wallW+f.b.width)/2+60;
+    move(A,"translateX("+(-offA)+"px) scale("+f.a.scale+")",sA,2400,"cubic-bezier(.14,.85,.2,1)");
+    timers.push(setTimeout(function(){
+      move(B,"translateX("+offB+"px) scale("+f.b.scale+")",sB,2400,"cubic-bezier(.14,.85,.2,1)");
+    },1200));
+    timers.push(setTimeout(function(){ flash(wall); },3600));
+  }
+  btn.addEventListener("click",play);
+  return {enter:play, layout:function(){ const f=base();
+    const eA=wall.querySelectorAll('[data-a]'), eB=wall.querySelectorAll('[data-b]');
+    show(eA); show(eB);
+    eA.forEach(function(e){e.style.transform="translateX(0px) scale("+f.a.scale+")";});
+    eB.forEach(function(e){e.style.transform="translateX(0px) scale("+f.b.scale+")";});
+  }, leave:clear};
+})();
+
+/* ── DEMO: texas fight alternation ─────────────────── */
+const tf = (function(){
+  const wall  = document.getElementById("w-tf");
+  const btn   = document.getElementById("b-tf");
+  const tempo = document.getElementById("b-tf-tempo");
+  const beat  = document.getElementById("beat-tf");
+  let iv=null, step=0, ms=600;
+  function base(){
+    if(!wall.children.length){
+      buildWall(wall,4,1,["Texas","Fight","Texas","Fight"]);
+      wall.querySelectorAll(".glass").forEach(function(g,i){
+        const isTexas = (i%2)===0;
+        g.innerHTML = '<div class="local '+(isTexas?"texas":"fight")+'">'+
+                      '<span class="word" data-t>'+(isTexas?"Texas":"Fight")+'</span></div>';
+      });
+    }
+    fitLocal(wall,0.30,1.7);
+    paint(step);
+  }
+  /* outputs 1+3 are always TEXAS, 2+4 always FIGHT.
+     the alternation is one pair going blank white while the other is lit. */
+  function paint(s){
+    const lit = s % 2;
+    wall.querySelectorAll(".screen").forEach(function(sc,i){
+      const on = (i % 2) === lit;
+      sc.querySelector(".local").classList.toggle("blank", !on);
+      sc.classList.toggle("hot", on);
+    });
+    beat.querySelectorAll("i").forEach(function(b,i){ b.classList.toggle("on", i === (s%4)); });
+  }
+  function stop(){
+    if(iv){clearInterval(iv); iv=null;}
+    btn.textContent="Run cue";
+    wall.querySelectorAll(".local").forEach(function(l){ l.classList.remove("blank"); });
+    wall.querySelectorAll(".screen").forEach(function(s){ s.classList.add("hot"); });
+  }
+  function play(){
+    step=0; base(); paint(0);
+    if(RM) return;
+    if(iv){clearInterval(iv); iv=null;}
+    btn.textContent="Stop";
+    iv = setInterval(function(){ step++; paint(step); }, ms);
+  }
+  btn.addEventListener("click",function(){ if(iv) stop(); else play(); });
+  tempo.addEventListener("click",function(){
+    ms = ms===600 ? 900 : (ms===900 ? 400 : 600);
+    tempo.textContent = "Beat "+ms+" ms";
+    if(iv){ stop(); play(); }
+  });
+  return {enter:play, layout:function(){ base(); paint(step); }, leave:stop};
+})();
+
+/* ── DEMO: adjacency ───────────────────────────────── */
+const adj = (function(){
+  const A = document.getElementById("w-adj-a");
+  const B = document.getElementById("w-adj-b");
+  const btn = document.getElementById("b-adj");
+  let flipped=false;
+  function fill(wall, words){
+    buildWall(wall,2,1,["Out 01","Out 02"]);
+    wall.classList.add("live");
+    wall.querySelectorAll(".glass").forEach(function(g,i){
+      g.innerHTML = '<div class="local"><span class="word cream" data-t>'+words[i]+'</span></div>';
+    });
+    fitLocal(wall,0.34,1.6);
+  }
+  function render(){
+    const a = flipped ? ["Down","Touch"] : ["Touch","Down"];
+    const b = flipped ? ["Fight","Texas"] : ["Texas","Fight"];
+    fill(A,a); fill(B,b);
+    btn.setAttribute("aria-pressed", flipped);
+    btn.textContent = flipped ? "Read from the front row" : "Read from the back row";
+  }
+  btn.addEventListener("click",function(){ flipped=!flipped; render(); });
+  return {enter:render, layout:render, leave:function(){}};
+})();
+
+/* ── DEMO: touchpoints ─────────────────────────────── */
+const tp = (function(){
+  const PINS = [
+    {x:92,y:86,t:"Leaderboard",c:"amb"},
+    {x:78,y:72,t:"House promo",c:"amb"},
+    {x:60,y:55,t:"Trivia card",c:""},
+    {x:45,y:47,t:"Over / under prompt",c:""},
+    {x:29,y:33,t:"Sponsored break card",c:""},
+    {x:15,y:14,t:"Fight-song takeover",c:"big"}
+  ];
+  const plot = document.getElementById("plot");
+  plot.innerHTML = PINS.map(function(p,i){
+    return '<div class="pin '+p.c+'" style="left:'+p.x+'%;top:'+p.y+'%;transition-delay:'+(i*0.09)+'s"><i></i><span>'+p.t+'</span></div>';
+  }).join("");
+  return {
+    enter:function(){ plot.classList.remove("live"); void plot.offsetWidth; plot.classList.add("live"); },
+    layout:function(){}, leave:function(){ plot.classList.remove("live"); }
+  };
+})();
+
+/* ── DEMO: the run ─────────────────────────────────── */
+const run = (function(){
+  const wall = document.getElementById("w-run");
+  const tl   = document.getElementById("runtl");
+  const head = document.getElementById("runhead");
+  const bars = document.getElementById("runbars");
+  const tag  = document.getElementById("runtag");
+  const txt  = document.getElementById("runtxt");
+
+  const FEED = '<div class="feed"><div class="pitch"></div><div class="sweep"></div>'+
+    '<div class="bug"><span class="a">TEX</span><span>28</span><span class="b">OU</span><span>24</span><span>Q3 6:41</span></div></div>';
+
+  const BEATS = [
+    {n:2, tag:"On air",     st:"feed",    aud:8, txt:"Broadcast across the feature wall. Mix sitting at the held reference level."},
+    {n:1, tag:"Detect",     st:"feed",    aud:8, txt:"Break detected on the source. Minimum trusted window: 90 seconds."},
+    {n:1, tag:"Claim",      st:"claim",   aud:5, txt:"Controller confirms four outputs free and claims the audio bus."},
+    {n:1, tag:"Switch",     st:"black",   aud:2, txt:"Switch away inside the stream. The feed itself is never modified."},
+    {n:3, tag:"Cue 03",     st:"fight",   aud:9, txt:"Texas Fight — alternation grammar, no frame sync needed, arrangement we own."},
+    {n:3, tag:"Touchpoint", st:"prompt",  aud:6, txt:"Over / under prompt on the wall. Patron phones become the controller."},
+    {n:2, tag:"Sold",       st:"sponsor", aud:6, txt:"Break-timed sponsored card. Source-tagged and logged against the trigger."},
+    {n:1, tag:"Return",     st:"feed",    aud:8, txt:"Back to broadcast. Mix restores the held reference exactly — never louder."},
+    {n:2, tag:"On air",     st:"feed",    aud:8, txt:"Room hands back. Next armed window: end of quarter."}
+  ];
+  const TOTAL = BEATS.reduce(function(a,b){return a+b.n;},0);
+  let iv=null, step=0, built=false;
+
+  function build(){
+    buildWall(wall,4,1,["Out 01","Out 02","Out 03","Out 04"]);
+    bars.innerHTML = "";
+    for(let i=0;i<7;i++) bars.appendChild(document.createElement("i"));
+    tl.querySelectorAll(".seg").forEach(function(s){ s.remove(); });
+    let acc=0;
+    BEATS.forEach(function(b,i){
+      const d=document.createElement("div");
+      d.className="seg"; d.dataset.i=i;
+      d.style.left=(acc/TOTAL*100)+"%"; d.style.width=(b.n/TOTAL*100)+"%";
+      d.textContent=b.tag; tl.appendChild(d); acc+=b.n;
+    });
+    built = true;
+  }
+
+  const PAINT = {
+    feed:   function(g){ g.innerHTML = FEED; },
+    claim:  function(g){ g.innerHTML = FEED; },
+    black:  function(g){ g.innerHTML = ""; },
+    fight:  function(g,i){ const t=(i%2)===0;
+      g.innerHTML='<div class="local '+(t?"texas":"fight")+'"><span class="word" data-t>'+(t?"Texas":"Fight")+'</span></div>'; },
+    prompt: function(g,i){ const c=[["Over","44.5 total"],["44.5","Tap to call it"],["Under","44.5 total"],["Tap in","Table 12 leads"]][i];
+      g.innerHTML='<div class="cuecard"><b>'+c[0]+'</b><s>'+c[1]+'</s></div>'; },
+    sponsor:function(g,i){ const c=[["Shiner","Presents"],["Texas","Fight"],["Texas","Fight"],["Shiner","Presents"]][i];
+      g.innerHTML='<div class="cuecard sponsor"><b>'+c[0]+'</b><s>'+c[1]+'</s></div>'; }
+  };
+
+  function beatAt(s){
+    let acc=0;
+    for(let i=0;i<BEATS.length;i++){ if(s < acc+BEATS[i].n) return {b:BEATS[i], i:i}; acc+=BEATS[i].n; }
+    return {b:BEATS[0], i:0};
+  }
+
+  function paint(s){
+    const hit = beatAt(s), b = hit.b;
+    wall.querySelectorAll(".screen").forEach(function(sc,i){
+      const g = sc.querySelector(".glass");
+      PAINT[b.st](g,i);
+      sc.classList.toggle("hot",   b.st==="feed" || b.st==="fight" || b.st==="prompt" || b.st==="sponsor");
+      sc.classList.toggle("held",  b.st==="claim" || b.st==="black");
+      sc.classList.remove("freed");
+    });
+    if(b.st==="fight") fitLocal(wall,0.30,1.7);
+    tag.textContent = b.tag;
+    txt.textContent = b.txt;
+    tl.querySelectorAll(".seg").forEach(function(sg){ sg.classList.toggle("now", +sg.dataset.i===hit.i); });
+    head.style.left = (s/TOTAL*100)+"%";
+    Array.prototype.forEach.call(bars.children,function(el,i){
+      const h = Math.max(3, b.aud*2 - Math.abs(i-3)*2 + (RM?0:Math.random()*5));
+      el.style.height = h+"px";
+      el.style.background = b.aud>=8 ? "var(--cue)" : b.aud>=5 ? "var(--line)" : "#241D18";
+    });
+  }
+
+  function stop(){ if(iv){clearInterval(iv); iv=null;} }
+  function play(){
+    stop();
+    if(!built) build();
+    step = 0; paint(step);
+    if(RM) return;
+    iv = setInterval(function(){ step=(step+1)%TOTAL; paint(step); }, 820);
+  }
+  return {enter:play, layout:function(){ if(built) paint(step); }, leave:stop};
+})();
+
+/* ── deck navigation ───────────────────────────────── */
+const demos = {cover:cover, surface:surface, venue:venue, td:td, dal:dal, tf:tf, adj:adj, tp:tp, run:run};
+const slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+const dots = document.getElementById("dots");
+const counter = document.getElementById("counter");
+const progress = document.getElementById("progress");
+let idx = 0;
+
+slides.forEach(function(s,i){
+  const d = document.createElement("button");
+  d.className="dot"; d.setAttribute("aria-label","Slide "+(i+1));
+  d.addEventListener("click",function(){ go(i); });
+  dots.appendChild(d);
+});
+
+function go(n){
+  if(n<0||n>=slides.length) return;
+  const pd = slides[idx].dataset.demo;
+  if(pd && demos[pd] && idx!==n) demos[pd].leave();
+  idx = n;
+  slides.forEach(function(s,i){ s.classList.toggle("on", i===idx); });
+  dots.querySelectorAll(".dot").forEach(function(d,i){ d.setAttribute("aria-current", i===idx); });
+  counter.textContent = String(idx+1).padStart(2,"0")+" / "+String(slides.length).padStart(2,"0");
+  progress.style.width = ((idx+1)/slides.length*100)+"%";
+  const cd = slides[idx].dataset.demo;
+  if(cd && demos[cd]) setTimeout(function(){ demos[cd].enter(); }, 60);
+}
+
+document.getElementById("next").addEventListener("click",function(){ go(idx+1); });
+document.getElementById("prev").addEventListener("click",function(){ go(idx-1); });
+document.addEventListener("keydown",function(e){
+  if(e.key==="ArrowRight"||e.key==="PageDown"){ go(idx+1); }
+  else if(e.key==="ArrowLeft"||e.key==="PageUp"){ go(idx-1); }
+});
+
+let tx=0;
+document.addEventListener("touchstart",function(e){ tx=e.changedTouches[0].clientX; },{passive:true});
+document.addEventListener("touchend",function(e){
+  const d=e.changedTouches[0].clientX-tx;
+  if(Math.abs(d)>60) go(idx+(d<0?1:-1));
+},{passive:true});
+
+let rt=null;
+window.addEventListener("resize",function(){
+  clearTimeout(rt);
+  rt=setTimeout(function(){
+    const cd = slides[idx].dataset.demo;
+    if(cd && demos[cd]) demos[cd].layout();
+  },160);
+});
+
+/* ═══════════════════════════════════════════════════════
+   ROOM SIMULATION
+   Rule enforced by construction: one source is resolved to
+   ONE frame, then that frame is written to every screen
+   carrying it. Screens only differ when they are separate
+   outputs of a single BarBoards canvas.
+   ═══════════════════════════════════════════════════════ */
+const roomSim = (function(){
+
+  /* WHAT IS ON — four broadcasts */
+  const BC = {
+    ESPN :{nm:"ESPN · Tex–OU", col:"#BF5700", k:"A"},
+    MIX  :{nm:"Sunday mix",    col:"#1E8F92", k:"B"},
+    HOOP :{nm:"Hoops",         col:"#7154A8", k:"C"},
+    HOUSE:{nm:"House feed",    col:"#F0B03A", k:"D"}
+  };
+  /* WHAT IS SWITCHABLE — eight receivers. Three sit on the same game, and that is
+     the point: same broadcast, separate outputs, separately addressable. */
+  const ST = {
+    S1:{lbl:"D1",b:"ESPN"},  S2:{lbl:"D2",b:"ESPN"}, S3:{lbl:"D3",b:"ESPN"},
+    S4:{lbl:"D4",b:"MIX"},   S5:{lbl:"D5",b:"MIX"},
+    S6:{lbl:"D6",b:"HOOP"},
+    S7:{lbl:"D7",b:"HOUSE"}, S8:{lbl:"D8",b:"HOUSE"}
+  };
+  const FEED = {
+    A:{bug:["TEX","28","OU","24"], acc:"#BF5700"},
+    B:{bug:["GB","17","CHI","13","Q2 1:04"], acc:"#1E8F92"},
+    C:{bug:["DAL","88","DEN","91"], acc:"#7154A8"},
+    D:{bug:["HOUSE","LEADERBOARD"], acc:"#F0B03A"}
+  };
+
+  const TVS = [
+    {id:"L1",wall:"left", i:0, st:"S1"},
+    {id:"L2",wall:"left", i:1, st:"S2"},
+    {id:"L3",wall:"left", i:2, st:"S3"},
+    {id:"L4",wall:"left", i:3, st:"S4"},
+    {id:"J1",wall:"back", r:0,c:0, st:"S3"},
+    {id:"J2",wall:"back", r:0,c:1, st:"S3"},
+    {id:"J3",wall:"back", r:0,c:2, st:"S3"},
+    {id:"J4",wall:"back", r:1,c:0, st:"S2"},
+    {id:"J5",wall:"back", r:1,c:1, st:"S2"},
+    {id:"J6",wall:"back", r:1,c:2, st:"S7"},
+    {id:"R1",wall:"right",i:0, st:"S5"},
+    {id:"R2",wall:"right",i:1, st:"S6"},
+    {id:"R3",wall:"right",i:2, st:"S7"},
+    {id:"R4",wall:"right",i:3, st:"S8"}
+  ];
+  const JUMBO   = ["J1","J2","J3","J4","J5","J6"];
+  const LEFTST  = ["S1","S2","S3","S4"];
+  const RIGHTST = ["S5","S6","S7","S8"];
+  const BASE = {}; TVS.forEach(function(t){ BASE[t.id]=t.st; });
+
+  /* geometry, in wall-local px */
+  const G = {
+    back:{w:780,h:440, tw:196, gx:10, gy:10, cols:3, rows:2},
+    side:{w:700,h:440, tw:150, gx:16}
+  };
+  G.back.gw = G.back.tw-8;                 G.back.gh = G.back.gw*9/16;
+  G.back.th = G.back.gh+8;
+  G.back.pitchX = G.back.tw+G.back.gx;     G.back.pitchY = G.back.th+G.back.gy;
+  G.back.gridW  = 2*G.back.pitchX+G.back.tw;
+  G.back.gridH  = G.back.pitchY+G.back.th;
+  G.back.ox = (G.back.w-G.back.gridW)/2;   G.back.oy = (G.back.h-G.back.gridH)/2 - 14;
+  G.back.canW = 2*G.back.pitchX+G.back.gw; G.back.canH = G.back.pitchY+G.back.gh;
+
+  G.side.gw = G.side.tw-8;                 G.side.gh = G.side.gw*9/16;
+  G.side.pitchX = G.side.tw+G.side.gx;
+  G.side.gridW = 3*G.side.pitchX+G.side.tw;
+  G.side.ox = (G.side.w-G.side.gridW)/2;   G.side.oy = 168;
+
+  /* ── build the room ── */
+  const els = {};
+  let built = false;
+  function build(){
+    const floor = document.getElementById("floor3");
+    floor.innerHTML = "";
+    [[190,360],[430,455],[675,375],[320,545],[610,555],[820,465]].forEach(function(p){
+      const d=document.createElement("div"); d.className="tbl";
+      d.style.left=p[0]+"px"; d.style.top=p[1]+"px"; floor.appendChild(d);
+    });
+    TVS.forEach(function(t){
+      const host = document.getElementById("wall-"+(t.wall==="back"?"back":t.wall));
+      const d = document.createElement("div");
+      d.className="tv"; d.id="tv-"+t.id;
+      if(t.wall==="back"){
+        d.style.left=(G.back.ox+t.c*G.back.pitchX)+"px";
+        d.style.top =(G.back.oy+t.r*G.back.pitchY)+"px";
+        d.style.width=G.back.tw+"px";
+      }else{
+        d.style.left=(G.side.ox+t.i*G.side.pitchX)+"px";
+        d.style.top =G.side.oy+"px";
+        d.style.width=G.side.tw+"px";
+      }
+      d.innerHTML='<div class="tvbez"><div class="tvglass"><span class="tvid"></span></div></div>';
+      host.appendChild(d);
+      t.el=d; t.glass=d.querySelector(".tvglass"); t.badge=d.querySelector(".tvid");
+      t.glass.style.height=(t.wall==="back"?G.back.gh:G.side.gh)+"px";
+      t._sig=""; t._word=null; t._fx=null; t._cue=null;
+    });
+    built = true;
+  }
+
+  /* ── word measuring (so the run-across travel is exact) ── */
+  const meas = document.createElement("div");
+  meas.style.cssText="position:absolute;visibility:hidden;white-space:nowrap;font-family:Anton,sans-serif;"+
+                     "text-transform:uppercase;left:-9999px;top:0;line-height:1;font-size:100px";
+  document.body.appendChild(meas);
+  const wcache = {};
+  function wordFit(text){
+    if(wcache[text]) return wcache[text];
+    meas.textContent = text;
+    const w100 = meas.getBoundingClientRect().width || 1;
+    let fs = (G.back.canW*0.90)/w100*100;
+    fs = Math.min(fs, G.back.canH*0.56);
+    const out = {fs:fs, w:w100*fs/100};
+    wcache[text]=out; return out;
+  }
+
+  /* ── html builders ── */
+  function bugHTML(k){
+    const s=FEED[k];
+    return '<div class="sbug">'+s.bug.map(function(b,i){
+      return '<span style="background:'+(i===0?s.acc:'rgba(0,0,0,.74)')+'">'+b+'</span>'; }).join("")+'</div>';
+  }
+  function feedHTML(k){
+    if(k==="A") return '<div class="fx fx-a" data-k="A"><div class="yards"></div><div class="ez"></div>'+
+      '<div class="ez r"></div><div class="fdline"></div><div class="scrim"></div><div class="ball"></div>'+
+      '<div class="sbug"><span style="background:#BF5700">TEX</span><span style="background:rgba(0,0,0,.74)">28</span>'+
+      '<span style="background:#7A1414">OU</span><span style="background:rgba(0,0,0,.74)">24</span>'+
+      '<span style="background:rgba(0,0,0,.74)" class="clk">Q3 6:41</span></div></div>';
+    if(k==="B") return '<div class="fx fx-b" data-k="B"><div class="q q0"></div><div class="q q1"></div>'+
+      '<div class="q q2"></div><div class="q q3"></div>'+bugHTML("B")+'</div>';
+    if(k==="C") return '<div class="fx fx-c" data-k="C"><div class="key"></div><div class="arc"></div>'+
+      '<div class="bball"></div><div class="sbug"><span style="background:#7154A8">DAL</span>'+
+      '<span style="background:rgba(0,0,0,.74)">88</span><span style="background:rgba(0,0,0,.74)">DEN</span>'+
+      '<span style="background:rgba(0,0,0,.74)">91</span><span style="background:rgba(0,0,0,.74)" class="shot">:14</span></div></div>';
+    return '<div class="fx fx-d" data-k="D"><div class="rw r0"><i style="width:62%"></i></div>'+
+      '<div class="rw r1"><i style="width:48%"></i></div><div class="rw r2"><i style="width:37%"></i></div>'+
+      '<div class="rw r3"><i style="width:26%"></i></div>'+bugHTML("D")+'</div>';
+  }
+
+  function bingoHTML(gh){
+    let cels=""; for(let i=0;i<9;i++) cels+='<div class="cel"></div>';
+    return '<div class="bingo" style="font-size:'+(gh*0.15)+'px">'+
+           '<div class="grid">'+cels+'</div><div class="cap"></div></div>';
+  }
+  function scoreHTML(gh){
+    return '<div class="score" style="font-size:'+(gh*0.15)+'px">'+
+           '<b class="pts">1240</b><span class="who">Marisol R. · T12</span>'+
+           '<span class="delta">+150</span></div>';
+  }
+  function grabCue(g){
+    const bg=g.querySelector(".bingo"); if(bg) return {k:"bingo",root:bg,
+      cels:[].slice.call(bg.querySelectorAll(".cel")), cap:bg.querySelector(".cap")};
+    const sc=g.querySelector(".score"); if(sc) return {k:"score",root:sc,
+      pts:sc.querySelector(".pts"), delta:sc.querySelector(".delta")};
+    return null;
+  }
+  /* one state per RECEIVER, written to all of its screens — same guarantee as the feeds */
+  function applyCue(r,m){
+    if(!r||!m) return "";
+    if(r.k==="bingo" && m.mode==="bingo"){
+      r.cels.forEach(function(c,i){
+        const daubed = m.daub.indexOf(i)>=0 || (i===m.hit && m.hitOn);
+        const won    = m.win && m.line.indexOf(i)>=0;
+        const ring   = i===m.hit && m.hitOn && !m.win;
+        c.className = "cel"+(won?" win":(daubed?" d":""))+(ring?" hit":"");
+        c.style.transform = (i===m.hit && m.hitOn && m.pop<1)
+          ? "scale("+(1+(1-m.pop)*0.75)+")" : "";
+      });
+      r.cap.textContent = m.cap;
+      return "bingo:"+m.cap+"/"+(m.hitOn?1:0)+"/"+(m.win?1:0)+"/"+m.pop.toFixed(2);
+    }
+    if(r.k==="score" && m.mode==="score"){
+      r.pts.textContent = m.pts;
+      r.delta.textContent = m.dtxt;
+      r.delta.style.opacity = m.dshow?1:0;
+      r.root.className = "score"+(m.win?" win":"");
+      return "score:"+m.pts+"/"+m.dtxt+"/"+(m.win?1:0);
+    }
+    return "";
+  }
+
+  /* one animation state per SOURCE per frame — every screen on that source
+     is written from this same object, so mirrors cannot drift */
+  function srcFX(ms){
+    const s = ms/1000, f={};
+    const drive = (s%14)/14;
+    const scrim = 14 + drive*66;
+    const secs = 401 - Math.floor(s*1.4)%401;
+    f.A = {scrim:scrim, fd:Math.min(90,scrim+8.5), ball:scrim+Math.sin(s*2.4)*2.2,
+           clk:"Q3 "+Math.floor(secs/60)+":"+String(secs%60).padStart(2,"0")};
+    f.B = {hot: Math.floor(s/2.2)%4};
+    f.C = {x: 50+Math.sin(s*1.25)*30, y: 60-Math.abs(Math.sin(s*2.0))*36,
+           sc: ":"+String(24-Math.floor(s*1.2)%24).padStart(2,"0")};
+    f.D = {row: Math.floor(s/1.7)%4};
+    return f;
+  }
+  /* measured in layout space, so the 3D wall rotation can't fool it */
+  function shrinkToFit(g){
+    const cw=g.clientWidth;
+    g.querySelectorAll(".ff b, .ff s").forEach(function(el){
+      el.style.transform="none";
+      const nat=el.scrollWidth||1;
+      const k=Math.min(1,(cw*0.90)/nat);
+      if(k<1) el.style.transform="scale("+k+")";
+    });
+  }
+  function grabFX(g){
+    const root=g.querySelector(".fx"); if(!root) return null;
+    return {k:root.dataset.k, scrim:g.querySelector(".scrim"), fd:g.querySelector(".fdline"),
+            ball:g.querySelector(".ball"), clk:g.querySelector(".clk"), shot:g.querySelector(".shot"),
+            bball:g.querySelector(".bball"), qs:g.querySelectorAll(".q"), rws:g.querySelectorAll(".rw")};
+  }
+  function applyFX(r,f){
+    if(!r) return "";
+    if(r.k==="A"){ r.scrim.style.left=f.A.scrim+"%"; r.fd.style.left=f.A.fd+"%";
+      r.ball.style.left=f.A.ball+"%"; r.clk.textContent=f.A.clk;
+      return "A:"+f.A.scrim.toFixed(2)+"/"+f.A.clk; }
+    if(r.k==="B"){ r.qs.forEach(function(q,i){ q.classList.toggle("hot",i===f.B.hot); }); return "B:"+f.B.hot; }
+    if(r.k==="C"){ r.bball.style.left=f.C.x+"%"; r.bball.style.top=f.C.y+"%";
+      r.shot.textContent=f.C.sc; return "C:"+f.C.x.toFixed(2)+"/"+f.C.y.toFixed(2)+"/"+f.C.sc; }
+    if(r.k==="D"){ r.rws.forEach(function(w,i){ w.classList.toggle("hot",i===f.D.row); }); return "D:"+f.D.row; }
+    return "";
+  }
+  function ffHTML(word, sub, bg, fg, h){
+    return '<div class="ff" style="background:'+bg+'">'+
+      '<b style="font-size:'+(h*0.30)+'px;color:'+fg+'">'+word+'</b>'+
+      (sub?'<s style="color:'+fg+'">'+sub+'</s>':'')+'</div>';
+  }
+  function slabHTML(t, text, bg, fg){
+    const f = wordFit(text);
+    const B = bg||"#000", F = fg||"#FFFFFF";
+    const shadow = bg ? "text-shadow:none;" : "";
+    return '<div class="slab" style="width:'+G.back.canW+'px;height:'+G.back.canH+'px;'+
+      'left:'+(-t.c*G.back.pitchX)+'px;top:'+(-t.r*G.back.pitchY)+'px;background:'+B+'">'+
+      '<span class="bigword" style="font-size:'+f.fs+'px;color:'+F+';'+shadow+'">'+text+'</span></div>';
+  }
+
+  /* ── the night ── */
+  const ease = function(x){ return 1-Math.pow(1-x,3); };
+  const BEATS = [
+    {d:6000,  tag:"Room as found",
+     txt:"Fourteen screens, eight receivers, four broadcasts. Three of the receivers are sitting on the same game."},
+    {d:8000,  tag:"Receiver vs broadcast",
+     txt:"What we can address is a receiver, not a broadcast."},
+    {d:7000,  tag:"Player scores",
+     txt:"Same broadcast, two receivers, two independent switches."},
+    {d:5000,  tag:"Reclaim",
+     txt:"The jumbotron is split across three receivers."},
+    {d:8000,  tag:"Run-across",
+     txt:"One canvas sliced six ways — the only cue in the room that needs frame sync."},
+    {d:7000,  tag:"Touchdown",
+     txt:"Score event. Canvas sweeps the word, every receiver switches to the same card. Audio claimed."},
+    {d:11000, tag:"Texas Fight",
+     txt:"Left wall calls, right wall answers, and the quiet side holds white so the room never goes dark."},
+    {d:7000,  tag:"Release",
+     txt:"Receivers back on their own broadcasts, house content restored, mix returned to the held reference."}
+  ];
+  let acc=0; BEATS.forEach(function(b){ b.t0=acc; acc+=b.d; }); const SPAN=acc;
+
+  function plan(ms){
+    const T=((ms%SPAN)+SPAN)%SPAN;
+    let bi=0; for(let i=0;i<BEATS.length;i++){ if(T>=BEATS[i].t0) bi=i; }
+    const b=BEATS[bi], lt=T-b.t0;
+
+    const p={bi:bi, tag:b.tag, txt:b.txt, hl:null, audio:false,
+             assign:Object.assign({},BASE), canvasIds:null, canvas:null, smode:{}, groups:[]};
+    Object.keys(ST).forEach(function(k){ p.smode[k]={mode:"feed"}; });
+
+    const arm  = function(){ p.canvasIds=JUMBO; JUMBO.forEach(function(id){ p.assign[id]="BB"; }); };
+    /* one card per RECEIVER — never per screen, so screens sharing a receiver cannot drift */
+    const card = function(keys,word,bg,fg){ keys.forEach(function(k){
+      p.smode[k]={mode:"ff",word:word,sub:"",bg:bg,fg:fg}; }); };
+    const WHITE = ["","#FFFFFF","#FFFFFF"];
+
+    if(bi===1){
+      const step=Math.floor(lt/2650);
+      if(step===0){ p.hl={kind:"bcast",key:"ESPN"};
+        p.txt="Eight screens are showing the game — but they are not one thing. They are three receivers."; }
+      else if(step===1){ p.hl={kind:"stream",key:"S3"};
+        p.txt="These four hang off D3. One decoder, one frame — they cannot differ from each other."; }
+      else { p.hl={kind:"stream",key:"S2"};
+        p.txt="These three are D2, on the same game. A separate output, so they can do something else entirely."; }
+    }
+    else if(bi===2){
+      const CUT=900, HIT=1500, POP=420, WIN=3400, T1=1700, T2=2700;
+      if(lt<CUT){
+        p.txt="D3 and D2 are on the same game. A patron's bingo square is one play away.";
+      } else {
+        const hitOn=lt>=HIT, win=lt>=WIN;
+        const pop = hitOn ? Math.min(1,(lt-HIT)/POP) : 0;
+        p.smode.S3={mode:"bingo", daub:[0,3,5,8], hit:4, line:[3,4,5],
+                    hitOn:hitOn, pop:pop, win:win,
+                    cap: win ? "Bingo" : (hitOn ? "3 & Out" : "")};
+        const prog=Math.max(0,Math.min(1,(lt-T1)/(T2-T1)));
+        p.smode.S2={mode:"score", pts:String(1240+Math.round(150*prog)),
+                    dtxt: win?"Bingo":"+150", dshow: lt>=T1, win:win};
+        p.txt = win
+          ? "Line complete. D3's four screens all show the card, D2's three all show the player — each receiver still perfectly in step with itself."
+          : "D3 carries the card, D2 carries the player who hit it. Same broadcast underneath, two receivers, two independent switches.";
+      }
+    }
+    else if(bi===3){
+      if(lt<2300){ p.hl={kind:"jumbo"};
+        p.txt="The jumbotron is split three ways: three screens off D3, two off D2, one off house."; }
+      else{ arm(); p.canvas={mode:"idle"};
+        p.txt="Six screens onto the box — one canvas, six outputs. And every remaining receiver now feeds exactly one screen."; }
+    }
+    else if(bi===4){
+      arm(); const loop=(lt%4200)/4200;
+      p.canvas={mode:"run", text:"Texas Fight", prog:loop};
+    }
+    else if(bi===5){
+      arm(); p.audio=true;
+      const loop=(lt%4200)/4200;
+      p.canvas={mode:"run", text:"Touchdown", prog:loop};
+      const pulse=Math.floor(lt/450)%2;
+      card(LEFTST.concat(RIGHTST),"Touchdown",pulse?"#BF5700":"#7A3705","#FFFFFF");
+    }
+    else if(bi===6){
+      arm(); p.audio=true;
+      const on=Math.floor(lt/700)%2;
+      if(on===0){ card(LEFTST,"Texas","#BF5700","#FFFFFF"); card(RIGHTST,WHITE[0],WHITE[1],WHITE[2]); }
+      else      { card(LEFTST,WHITE[0],WHITE[1],WHITE[2]); card(RIGHTST,"Fight","#BF5700","#FFFFFF"); }
+      p.canvas={mode:"hold", text:(on===0?"Texas":"Fight"), bg:"#BF5700", fg:"#FFFFFF"};
+      p.txt = on===0
+        ? "Left wall calls TEXAS. Right wall holds white — eight receivers, eight independent switches."
+        : "Right wall answers FIGHT. Left wall holds white. The chant crosses the room, no frame sync needed.";
+    }
+
+    /* group inspector */
+    if(p.canvasIds) p.groups.push({k:"canvas", txt:"BB canvas ×6", em:"6 outputs · sliceable"});
+    let solo=0;
+    Object.keys(ST).forEach(function(k){
+      let n=0; TVS.forEach(function(t){ if(p.assign[t.id]===k) n++; });
+      if(n>1) p.groups.push({k:"mirror", txt:ST[k].lbl+" ×"+n, em:"mirrored · one frame"});
+      else if(n===1) solo++;
+    });
+    if(solo) p.groups.push({k:"solo", txt:solo+" receivers ×1", em:"independently switched"});
+    return p;
+  }
+
+  /* ── paint ── */
+  const legend=document.getElementById("legend");
+  const inspect=document.getElementById("inspect");
+  const rtag=document.getElementById("r-tag"), rtxt=document.getElementById("r-txt");
+  const scrub=document.getElementById("r-scrub"), phead=document.getElementById("r-head");
+  const clock=document.getElementById("r-clock"), playBtn=document.getElementById("r-play");
+
+  BEATS.forEach(function(b,i){
+    const d=document.createElement("div"); d.className="bseg"; d.dataset.i=i;
+    d.style.left=(b.t0/SPAN*100)+"%"; d.style.width=(b.d/SPAN*100)+"%";
+    d.textContent=b.tag; scrub.appendChild(d);
+  });
+
+  function paint(ms){
+    const p = plan(ms);
+    const FX = srcFX(ms);
+    TVS.forEach(function(t){
+      const st = p.assign[t.id];
+      const isCanvas = p.canvasIds && p.canvasIds.indexOf(t.id)>=0;
+      const bk = isCanvas ? null : ST[st].b;
+      const gh = (t.wall==="back"?G.back.gh:G.side.gh);
+      let sig, html;
+      if(isCanvas){
+        const c=p.canvas;
+        if(c && (c.mode==="run"||c.mode==="hold")){
+          sig="BB|"+c.mode+"|"+c.text+"|"+(c.bg||"");
+          html=slabHTML(t,c.text,c.bg,c.fg);
+        }
+        else { sig="BB|idle"; html=ffHTML("BarBoards","Canvas · 6 out","#0A0908","#F0B03A",gh); }
+      } else {
+        const m=p.smode[st];
+        if(m.mode==="ff"){ sig=st+"|ff|"+m.word+"|"+m.bg; html=ffHTML(m.word,m.sub,m.bg,m.fg,gh); }
+        else if(m.mode==="bingo"){ sig=st+"|bingo"; html=bingoHTML(gh); }
+        else if(m.mode==="score"){ sig=st+"|score"; html=scoreHTML(gh); }
+        else { sig=st+"|feed"; html=feedHTML(BC[bk].k); }
+      }
+      if(sig!==t._sig){
+        t.glass.innerHTML='<span class="tvid"></span>'+html;
+        t.badge=t.glass.querySelector(".tvid");
+        t._word=t.glass.querySelector(".bigword");
+        t._fx=grabFX(t.glass);
+        t._cue=grabCue(t.glass);
+        shrinkToFit(t.glass);
+        t._sig=sig;
+      }
+      const fxsig = applyFX(t._fx, FX);
+      const cusig = isCanvas ? "" : applyCue(t._cue, p.smode[st]);
+      t.el.dataset.src = isCanvas ? "BB" : st;
+      t.el.dataset.frame = sig + (fxsig?"|"+fxsig:"") + (cusig?"|"+cusig:"");
+      t.el.dataset.slice = isCanvas ? String((t.r||0)*3+(t.c||0)) : "";
+
+      t.badge.textContent = isCanvas ? "BB·"+((t.r||0)*3+(t.c||0)+1) : ST[st].lbl;
+      t.badge.style.color = isCanvas ? "#F0B03A" : BC[bk].col;
+      t.el.classList.toggle("canvasgrp", !!isCanvas);
+
+      let lit=false;
+      if(p.hl){
+        if(p.hl.kind==="bcast")       lit = !isCanvas && bk===p.hl.key;
+        else if(p.hl.kind==="stream") lit = st===p.hl.key;
+        else if(p.hl.kind==="jumbo")  lit = JUMBO.indexOf(t.id)>=0;
+      }
+      t.el.classList.toggle("dimmed", !!(p.hl && !lit));
+      if(lit){ t.el.classList.add("hl"); t.el.style.setProperty("--hlc", isCanvas?"#F0B03A":BC[bk].col); }
+      else t.el.classList.remove("hl");
+
+      if(t._word && p.canvas && p.canvas.mode==="hold" && isCanvas){ t._word.style.transform="translateX(0px)"; }
+      if(t._word && p.canvas && p.canvas.mode==="run" && isCanvas){
+        const f=wordFit(p.canvas.text);
+        const travel=(G.back.canW+f.w)/2+60;
+        const pr=p.canvas.prog;
+        const x = pr<0.55 ? travel*(1-ease(pr/0.55)) : 0;
+        const s = (pr>=0.55 && pr<0.62) ? 1.05 : 1;
+        t._word.style.transform="translateX("+x+"px) scale("+s+")";
+      }
+    });
+
+    legend.innerHTML = Object.keys(BC).map(function(bk){
+      let scr=0; const str={};
+      TVS.forEach(function(t){ const s=p.assign[t.id];
+        if(s!=="BB" && ST[s] && ST[s].b===bk){ scr++; str[s]=1; } });
+      const act = p.hl && ((p.hl.kind==="bcast" && p.hl.key===bk) ||
+                           (p.hl.kind==="stream" && ST[p.hl.key].b===bk));
+      return '<span class="lchip '+(act?"act":"")+'"><i style="background:'+BC[bk].col+'"></i>'+
+             BC[bk].nm+' <b>'+scr+' scr · '+Object.keys(str).length+' rcvr</b></span>';
+    }).join("") + (p.canvasIds ?
+      '<span class="lchip act"><i style="background:#F0B03A"></i>BarBoards canvas <b>6 out</b></span>' : "");
+
+    inspect.innerHTML = p.groups.map(function(g){
+      return '<span class="igrp '+g.k+'">'+g.txt+' <em>'+g.em+'</em></span>';
+    }).join("") + (p.audio ? '<span class="igrp aud">Audio claimed</span>' : "");
+
+    rtag.textContent=p.tag; rtxt.textContent=p.txt;
+    const T=((ms%SPAN)+SPAN)%SPAN;
+    phead.style.left=(T/SPAN*100)+"%";
+    clock.textContent="0:"+String(Math.floor(T/1000)).padStart(2,"0");
+    scrub.querySelectorAll(".bseg").forEach(function(s){ s.classList.toggle("now", +s.dataset.i===p.bi); });
+  }
+
+  /* ── clock + transport ── */
+  let t0=0, paused=false, raf=null, seek=0, running=false;
+  function frame(now){
+    if(!running) return;
+    if(!paused){ seek = now - t0; }
+    paint(seek);
+    raf=requestAnimationFrame(frame);
+  }
+  function start(){
+    if(!built) build();
+    running=true; paused=false;
+    t0=performance.now()-seek;
+    playBtn.textContent="Pause";
+    if(RM){ paint(seek); running=false; return; }
+    cancelAnimationFrame(raf); raf=requestAnimationFrame(frame);
+  }
+  function stop(){ running=false; cancelAnimationFrame(raf); }
+  playBtn.addEventListener("click",function(){
+    if(RM){ return; }
+    paused=!paused;
+    playBtn.textContent=paused?"Play":"Pause";
+    if(!paused) t0=performance.now()-seek;
+  });
+  function seekTo(e){
+    const r=scrub.getBoundingClientRect();
+    const f=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));
+    seek=f*SPAN; t0=performance.now()-seek;
+    if(!built) build();
+    paint(seek);
+  }
+  let dragging=false;
+  scrub.addEventListener("pointerdown",function(e){ dragging=true; scrub.setPointerCapture(e.pointerId); seekTo(e); });
+  scrub.addEventListener("pointermove",function(e){ if(dragging) seekTo(e); });
+  scrub.addEventListener("pointerup",function(){ dragging=false; });
+
+  /* ── fit the fixed-size stage into whatever space is left ── */
+  const scaler=document.getElementById("roomscaler"), stage=document.getElementById("roomstage");
+  /* the stage box is 1500x600 of layout, but the 3D projection of the near wall
+     edges is 1460 wide — that is what has to touch the window edges. */
+  const VIS_W = 1460, KEEP_H = 440;
+  function fit(){
+    const r=scaler.getBoundingClientRect();
+    if(!r.width||!r.height) return;
+    const s=Math.min(r.width/VIS_W, r.height/KEEP_H);
+    stage.style.transform="scale("+s+")";
+  }
+  window.addEventListener("resize",fit);
+
+  return {enter:function(){ if(!built) build(); fit(); start(); paint(seek); },
+          leave:stop, fit:fit};
+})();
+
+/* ── tabs ──────────────────────────────────────────── */
+const tabsCtl = (function(){
+  const tabs = {deck:document.getElementById("tab-deck"), room:document.getElementById("tab-room")};
+  const views= {deck:document.getElementById("view-deck"), room:document.getElementById("view-room")};
+  let active="room";
+  function paintChrome(){
+    document.querySelector(".nav").style.display   = active==="deck" ? "" : "none";
+    document.getElementById("progress").style.opacity = active==="deck" ? "1" : "0";
+    document.getElementById("counter").style.opacity  = active==="deck" ? "1" : "0";
+    Object.keys(views).forEach(function(k){
+      views[k].classList.toggle("on", k===active);
+      tabs[k].setAttribute("aria-selected", k===active);
+    });
+  }
+  function select(which){
+    if(which===active) return;
+    if(active==="deck"){ const d=slides[idx].dataset.demo; if(d&&demos[d]) demos[d].leave(); }
+    else roomSim.leave();
+    active=which;
+    paintChrome();
+    if(active==="deck"){ const d=slides[idx].dataset.demo; if(d&&demos[d]) setTimeout(function(){demos[d].enter();},60); }
+    else setTimeout(function(){ roomSim.enter(); },60);
+  }
+  tabs.deck.addEventListener("click",function(){ select("deck"); });
+  tabs.room.addEventListener("click",function(){ select("room"); });
+  return {
+    start:function(){
+      paintChrome();
+      if(active==="room"){
+        const d=slides[idx].dataset.demo; if(d&&demos[d]) demos[d].leave();  /* stop the hidden deck cue */
+        setTimeout(function(){ roomSim.enter(); },60);
+      }
+    }
+  };
+})();
+
+window.addEventListener("load",function(){ setTimeout(function(){ go(0); tabsCtl.start(); },80); });
+go(0);
+tabsCtl.start();
+})();
+</script>
+</body>
+</html>
