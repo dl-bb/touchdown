@@ -45,6 +45,13 @@ body{
   pointer-events:none;
 }
 .topbar b{color:var(--bone);font-weight:600}
+.topright{display:flex;align-items:center;gap:14px;pointer-events:auto}
+.motion{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+  border:1px solid var(--hair);background:transparent;color:var(--dim);padding:4px 9px;border-radius:2px;
+  cursor:pointer;white-space:nowrap;transition:.18s}
+.motion:hover{color:var(--bone);border-color:var(--line)}
+.motion:focus-visible{outline:2px solid var(--cue);outline-offset:2px}
+.motion.alert{border-color:var(--cue);color:var(--cue);background:rgba(240,176,58,.12)}
 .progress{position:fixed;top:0;left:0;height:2px;background:var(--cue);z-index:41;transition:width .45s cubic-bezier(.2,.7,.2,1)}
 
 .nav{
@@ -359,9 +366,9 @@ table.spec td:first-child{font-family:"IBM Plex Mono",monospace;font-size:10.5px
 .cd .n{position:relative;z-index:2;font-family:"Anton",sans-serif;font-size:2.5em;line-height:1;color:#F0B03A;
   text-shadow:0 0 .5em rgba(240,176,58,.35)}
 .cd .wv{position:absolute;left:0;right:0;bottom:0;z-index:1;height:0;
-  background:linear-gradient(180deg,rgba(240,176,58,.92),rgba(191,87,0,.96))}
-.slab .crest{position:absolute;left:0;bottom:0;z-index:1;
-  background:linear-gradient(90deg,transparent,rgba(240,176,58,.8),transparent)}
+  background:linear-gradient(180deg,rgba(240,176,58,.92),rgba(191,87,0,.96));
+  box-shadow:0 -0.05em 0.5em rgba(255,255,255,.18)}
+.slab .wavefill{position:absolute;inset:0;z-index:1;pointer-events:none}
 .slab .bigword{position:relative;z-index:2}
 
 /* bingo card + player score — the two halves of a scoring moment */
@@ -456,7 +463,10 @@ table.spec td:first-child{font-family:"IBM Plex Mono",monospace;font-size:10.5px
     <button class="tab" id="tab-room" role="tab" aria-selected="true" aria-controls="view-room">The room</button>
     <button class="tab" id="tab-deck" role="tab" aria-selected="false" aria-controls="view-deck">Presentation</button>
   </div>
-  <span id="counter">01 / 13</span>
+  <span class="topright">
+    <button class="motion" id="motion" type="button">Motion</button>
+    <span id="counter">01 / 13</span>
+  </span>
 </div>
 
 <div class="view" id="view-deck">
@@ -785,7 +795,10 @@ table.spec td:first-child{font-family:"IBM Plex Mono",monospace;font-size:10.5px
 <script>
 (function(){
 "use strict";
-const RM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* Windows reports prefers-reduced-motion whenever Settings > Accessibility >
+   Visual effects > Animation effects is off, which silently froze everything.
+   Honour it by default, but never in a way the user can't undo. */
+let RM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ── wall construction ─────────────────────────────── */
 function buildWall(wall, cols, rows, slices){
@@ -1450,6 +1463,16 @@ const roomSim = (function(){
            '<b class="pts">1240</b><span class="who">Marisol R. · T12</span>'+
            '<span class="delta">+150</span></div>';
   }
+  const AMB=[240,176,58], TEXC=[191,87,0], OUC=[132,22,23];
+  function mixc(a,b,u){ return [a[0]+(b[0]-a[0])*u, a[1]+(b[1]-a[1])*u, a[2]+(b[2]-a[2])*u]; }
+  function rgb(c){ return "rgb("+Math.round(c[0])+","+Math.round(c[1])+","+Math.round(c[2])+")"; }
+  function rgba(c,a){ return "rgba("+Math.round(c[0])+","+Math.round(c[1])+","+Math.round(c[2])+","+a+")"; }
+  /* Texas down the left of the room, Oklahoma down the right, blending across the
+     jumbotron; both fade up out of amber as the countdown runs down. */
+  function teamAt(pos, t){
+    const k=Math.max(0,Math.min(1,(pos-0.38)/0.24));
+    return mixc(AMB, mixc(TEXC,OUC,k), t);
+  }
   function cdHTML(gh){
     return '<div class="cd" style="font-size:'+(gh*0.15)+'px"><b class="n">8</b><i class="wv"></i></div>';
   }
@@ -1480,7 +1503,8 @@ const roomSim = (function(){
     if(r.k==="cd" && m.mode==="cd"){
       r.n.textContent = m.n;
       r.wv.style.height = (m.wave*100).toFixed(1)+"%";
-      return "cd:"+m.n+"/"+m.wave.toFixed(3);
+      r.wv.style.background = m.col;
+      return "cd:"+m.n+"/"+m.wave.toFixed(3)+"/"+m.col;
     }
     if(r.k==="score" && m.mode==="score"){
       r.pts.textContent = m.pts;
@@ -1539,12 +1563,11 @@ const roomSim = (function(){
       '<b style="font-size:'+(h*0.30)+'px;color:'+fg+'">'+word+'</b>'+
       (sub?'<s style="color:'+fg+'">'+sub+'</s>':'')+'</div>';
   }
-  function slabHTML(t, text, bg, fg, crest, fit){
+  function slabHTML(t, text, bg, fg, wave, fit){
     const f = wordFit(text||"0", fit);
     const B = bg||"#000", F = fg||"#FFFFFF";
     const shadow = bg ? "text-shadow:none;" : "";
-    const cr = crest ? '<i class="crest" style="width:'+(G.back.canW*0.26)+'px;height:'+
-                       (G.back.canH*0.22)+'px"></i>' : '';
+    const cr = wave ? '<i class="wavefill"></i>' : '';
     return '<div class="slab" style="width:'+G.back.canW+'px;height:'+G.back.canH+'px;'+
       'left:'+(-t.c*G.back.pitchX)+'px;top:'+(-t.r*G.back.pitchY)+'px;background:'+B+'">'+cr+
       '<span class="bigword" style="font-size:'+f.fs+'px;color:'+F+';'+shadow+'">'+(text||"")+'</span></div>';
@@ -1567,7 +1590,7 @@ const roomSim = (function(){
      txt:"One canvas sliced six ways — the only cue in the room that needs frame sync."},
     {d:7000,  tag:"Touchdown",
      txt:"Score event. Canvas sweeps the word, every receiver switches to the same card. Audio claimed."},
-    {d:9000,  tag:"Texas Fight",
+    {d:11800, tag:"Texas Fight",
      txt:"Left wall calls, right wall answers, and the quiet side holds bright so the room never goes dark."},
     {d:7000,  tag:"Release",
      txt:"Receivers back on their own broadcasts, house content restored, mix returned to the held reference."}
@@ -1607,22 +1630,44 @@ const roomSim = (function(){
       p.audio = lt<BACK;
 
       if(lt<CD){
-        const phase=(lt/1400)%1;
+        const phase=(lt/1800)%1;
         const n=Math.max(1, 8-Math.floor(lt/700));
-        const amp=0.22+0.70*Math.min(1,(8-n)/7);
+        const tt=Math.min(1,(8-n)/7);
+        const amp=0.20+0.72*tt;
+        /* steep leading edge, long trailing tail — several screens are up at once,
+           at graduated heights, the way a real stadium wave passes through a crowd */
+        const RISE=0.14, FALL=0.38;
         const wv=function(pos){
-          const d=Math.abs(((pos-phase)%1+1.5)%1-0.5);
-          return Math.max(0, 1-d/0.17)*amp;
+          const s=((pos-phase)%1+1.5)%1-0.5;
+          const w = s>0 ? s/RISE : -s/FALL;
+          return w>=1 ? 0 : 0.5*(1+Math.cos(Math.PI*w))*amp;
+        };
+        const grad=function(pos){
+          const c=teamAt(pos,tt);
+          return "linear-gradient(180deg,"+rgb(mixc(c,[255,255,255],0.38))+" 0%,"+
+                 rgb(c)+" 24%,"+rgb(mixc(c,[0,0,0],0.28))+" 100%)";
         };
         /* one wave value per RECEIVER, averaged over the screens it feeds */
         ALL.forEach(function(k){
           let s=0,c=0; TVS.forEach(function(t){ if(p.assign[t.id]===k){ s+=POS[t.id]; c++; } });
-          p.smode[k]={mode:"cd", n:String(n), wave:wv(c?s/c:0.5)};
+          const pos=c?s/c:0.5;
+          p.smode[k]={mode:"cd", n:String(n), wave:wv(pos), col:grad(pos)};
         });
-        p.canvas={mode:"hold", text:String(n), bg:"#0A0908", fg:"#F0B03A", crest:(phase-0.30)/0.40};
+        /* the jumbotron carries its own stretch of the same wave, sampled across the canvas */
+        const N=26, pts=[];
+        for(let i=0;i<=N;i++){
+          const fx=i/N;
+          pts.push((fx*100).toFixed(2)+"% "+((1-wv(0.30+fx*0.40))*100).toFixed(2)+"%");
+        }
+        pts.push("100% 100%","0% 100%");
+        p.canvas={mode:"hold", text:String(n), bg:"#0A0908", fg:"#F0B03A",
+                  clip:"polygon("+pts.join(",")+")",
+                  waveGrad:"linear-gradient(90deg,"+rgb(teamAt(0.30,tt))+" 0%,"+
+                           rgb(teamAt(0.38,tt))+" 20%,"+rgb(teamAt(0.62,tt))+" 80%,"+
+                           rgb(teamAt(0.70,tt))+" 100%)"};
         p.txt = lt<2400
           ? "Pregame is downtime — start and length both known, the safest window there is. The box takes the whole room."
-          : "A stadium wave across eight receivers and six canvas outputs, every screen holding its own frame.";
+          : "The wave takes on the two teams as it runs — burnt orange down the left of the room, crimson down the right.";
       }
       else if(lt<WEL){
         const WORDS=["Welcome","To","BarBoards","Football"];
@@ -1709,7 +1754,7 @@ const roomSim = (function(){
       const BEAT=700;
       const TF={a:"Texas", b:"Fight", bg:"#BF5700", fg:"#FFFFFF", q:"#FFFFFF"};
       const OU={a:"OU",    b:"Sucks", bg:"#841617", fg:"#FDF9D8", q:"#FDF9D8"};
-      const CHANT=[TF,TF,TF,OU,TF,TF];
+      const CHANT=[TF,TF,TF,OU,TF,TF,TF,OU];
       const slot=Math.min(CHANT.length*2-1, Math.floor(lt/BEAT));
       const ph=CHANT[Math.floor(slot/2)], calls=(slot%2)===0;
       if(calls){ card(LEFTST,ph.a,ph.bg,ph.fg); card(RIGHTST,"",ph.q,ph.q); }
@@ -1758,8 +1803,8 @@ const roomSim = (function(){
       if(isCanvas){
         const c=p.canvas;
         if(c && (c.mode==="run"||c.mode==="hold")){
-          sig="BB|"+c.mode+"|"+c.text+"|"+(c.bg||"")+"|"+(c.crest!==undefined?"cr":"")+"|"+(c.fit||"");
-          html=slabHTML(t,c.text,c.bg,c.fg,c.crest!==undefined,c.fit);
+          sig="BB|"+c.mode+"|"+c.text+"|"+(c.bg||"")+"|"+(c.clip?"wv":"")+"|"+(c.fit||"");
+          html=slabHTML(t,c.text,c.bg,c.fg,!!c.clip,c.fit);
         }
         else { sig="BB|idle"; html=ffHTML("BarBoards","Canvas · 6 out","#0A0908","#F0B03A",gh); }
       } else {
@@ -1774,7 +1819,7 @@ const roomSim = (function(){
         t.glass.innerHTML='<span class="tvid"></span>'+html;
         t.badge=t.glass.querySelector(".tvid");
         t._word=t.glass.querySelector(".bigword");
-        t._crest=t.glass.querySelector(".crest");
+        t._crest=t.glass.querySelector(".wavefill");
         t._fx=grabFX(t.glass);
         t._cue=grabCue(t.glass);
         shrinkToFit(t.glass);
@@ -1804,8 +1849,11 @@ const roomSim = (function(){
         t._word.style.transform="translateX(0px) scale("+(p.canvas.scale||1)+")";
       }
       /* the crest is one transform on one canvas — all six outputs see the same wave */
-      if(t._crest && isCanvas && p.canvas && p.canvas.crest!==undefined){
-        t._crest.style.transform="translateX("+(p.canvas.crest*G.back.canW-G.back.canW*0.13)+"px)";
+      /* the wave surface is one clip-path on one canvas — every output gets the same shape */
+      if(t._crest && isCanvas && p.canvas && p.canvas.clip){
+        t._crest.style.clipPath=p.canvas.clip;
+        t._crest.style.webkitClipPath=p.canvas.clip;
+        t._crest.style.background=p.canvas.waveGrad;
       }
       if(t._word && p.canvas && p.canvas.mode==="run" && isCanvas){
         const f=wordFit(p.canvas.text,p.canvas.fit);
@@ -1852,12 +1900,11 @@ const roomSim = (function(){
     running=true; paused=false;
     t0=performance.now()-seek;
     playBtn.textContent="Pause";
-    if(RM){ paint(seek); running=false; return; }
     cancelAnimationFrame(raf); raf=requestAnimationFrame(frame);
   }
   function stop(){ running=false; cancelAnimationFrame(raf); }
   playBtn.addEventListener("click",function(){
-    if(RM){ return; }
+    if(!running){ start(); return; }   /* user asked for motion explicitly — always allow */
     paused=!paused;
     playBtn.textContent=paused?"Play":"Pause";
     if(!paused) t0=performance.now()-seek;
@@ -1887,7 +1934,11 @@ const roomSim = (function(){
   }
   window.addEventListener("resize",fit);
 
-  return {enter:function(){ if(!built) build(); fit(); start(); paint(seek); },
+  return {enter:function(){
+            if(!built) build();
+            fit(); paint(seek);
+            if(RM){ running=false; playBtn.textContent="Play"; } else start();
+          },
           leave:stop, fit:fit};
 })();
 
@@ -1925,6 +1976,26 @@ const tabsCtl = (function(){
       }
     }
   };
+})();
+
+/* ── motion override ─────────────────────────────── */
+(function(){
+  const btn=document.getElementById("motion");
+  function label(){
+    btn.textContent = RM ? "\u25B6 Motion off \u2014 click to play" : "Motion on";
+    btn.classList.toggle("alert", RM);
+    btn.setAttribute("aria-pressed", !RM);
+  }
+  btn.addEventListener("click",function(){
+    RM=!RM; label();
+    if(document.getElementById("view-room").classList.contains("on")){
+      roomSim.leave(); roomSim.enter();
+    } else {
+      const d=slides[idx].dataset.demo;
+      if(d&&demos[d]){ demos[d].leave(); demos[d].enter(); }
+    }
+  });
+  label();
 })();
 
 window.addEventListener("load",function(){ setTimeout(function(){ go(0); tabsCtl.start(); },80); });
