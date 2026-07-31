@@ -354,6 +354,16 @@ table.spec td:first-child{font-family:"IBM Plex Mono",monospace;font-size:10.5px
 .fx-c .bball{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;
   background:#E8862A;box-shadow:0 0 7px rgba(232,134,42,.85)}
 
+/* pregame countdown — number plus a bar that rises as the wave passes */
+.cd{position:absolute;inset:0;background:#0A0908;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.cd .n{position:relative;z-index:2;font-family:"Anton",sans-serif;font-size:2.5em;line-height:1;color:#F0B03A;
+  text-shadow:0 0 .5em rgba(240,176,58,.35)}
+.cd .wv{position:absolute;left:0;right:0;bottom:0;z-index:1;height:0;
+  background:linear-gradient(180deg,rgba(240,176,58,.92),rgba(191,87,0,.96))}
+.slab .crest{position:absolute;left:0;bottom:0;z-index:1;
+  background:linear-gradient(90deg,transparent,rgba(240,176,58,.8),transparent)}
+.slab .bigword{position:relative;z-index:2}
+
 /* bingo card + player score — the two halves of a scoring moment */
 .bingo,.score{position:absolute;inset:0;background:#0A0908;display:flex;flex-direction:column;
   align-items:center;justify-content:center}
@@ -1330,6 +1340,10 @@ const roomSim = (function(){
     {id:"R3",wall:"right",i:2, st:"S7"},
     {id:"R4",wall:"right",i:3, st:"S8"}
   ];
+  /* left-to-right position of each screen in the room, 0..1 — drives the wave */
+  const POS = {L1:0.02,L2:0.09,L3:0.16,L4:0.23,
+               J1:0.36,J2:0.50,J3:0.64, J4:0.36,J5:0.50,J6:0.64,
+               R1:0.77,R2:0.84,R3:0.91,R4:0.98};
   const JUMBO   = ["J1","J2","J3","J4","J5","J6"];
   const LEFTST  = ["S1","S2","S3","S4"];
   const RIGHTST = ["S5","S6","S7","S8"];
@@ -1380,7 +1394,7 @@ const roomSim = (function(){
       host.appendChild(d);
       t.el=d; t.glass=d.querySelector(".tvglass"); t.badge=d.querySelector(".tvid");
       t.glass.style.height=(t.wall==="back"?G.back.gh:G.side.gh)+"px";
-      t._sig=""; t._word=null; t._fx=null; t._cue=null;
+      t._sig=""; t._word=null; t._crest=null; t._fx=null; t._cue=null;
     });
     built = true;
   }
@@ -1391,14 +1405,16 @@ const roomSim = (function(){
                      "text-transform:uppercase;left:-9999px;top:0;line-height:1;font-size:100px";
   document.body.appendChild(meas);
   const wcache = {};
-  function wordFit(text){
-    if(wcache[text]) return wcache[text];
+  function wordFit(text, hFrac){
+    const hf = hFrac || 0.56;
+    const key = text+"|"+hf;
+    if(wcache[key]) return wcache[key];
     meas.textContent = text;
     const w100 = meas.getBoundingClientRect().width || 1;
-    let fs = (G.back.canW*0.90)/w100*100;
-    fs = Math.min(fs, G.back.canH*0.56);
+    let fs = (G.back.canW*0.92)/w100*100;
+    fs = Math.min(fs, G.back.canH*hf);
     const out = {fs:fs, w:w100*fs/100};
-    wcache[text]=out; return out;
+    wcache[key]=out; return out;
   }
 
   /* ── html builders ── */
@@ -1434,7 +1450,12 @@ const roomSim = (function(){
            '<b class="pts">1240</b><span class="who">Marisol R. · T12</span>'+
            '<span class="delta">+150</span></div>';
   }
+  function cdHTML(gh){
+    return '<div class="cd" style="font-size:'+(gh*0.15)+'px"><b class="n">8</b><i class="wv"></i></div>';
+  }
   function grabCue(g){
+    const cd=g.querySelector(".cd"); if(cd) return {k:"cd",root:cd,
+      n:cd.querySelector(".n"), wv:cd.querySelector(".wv")};
     const bg=g.querySelector(".bingo"); if(bg) return {k:"bingo",root:bg,
       cels:[].slice.call(bg.querySelectorAll(".cel")), cap:bg.querySelector(".cap")};
     const sc=g.querySelector(".score"); if(sc) return {k:"score",root:sc,
@@ -1455,6 +1476,11 @@ const roomSim = (function(){
       });
       r.cap.textContent = m.cap;
       return "bingo:"+m.cap+"/"+(m.hitOn?1:0)+"/"+(m.win?1:0)+"/"+m.pop.toFixed(2);
+    }
+    if(r.k==="cd" && m.mode==="cd"){
+      r.n.textContent = m.n;
+      r.wv.style.height = (m.wave*100).toFixed(1)+"%";
+      return "cd:"+m.n+"/"+m.wave.toFixed(3);
     }
     if(r.k==="score" && m.mode==="score"){
       r.pts.textContent = m.pts;
@@ -1513,13 +1539,15 @@ const roomSim = (function(){
       '<b style="font-size:'+(h*0.30)+'px;color:'+fg+'">'+word+'</b>'+
       (sub?'<s style="color:'+fg+'">'+sub+'</s>':'')+'</div>';
   }
-  function slabHTML(t, text, bg, fg){
-    const f = wordFit(text);
+  function slabHTML(t, text, bg, fg, crest, fit){
+    const f = wordFit(text||"0", fit);
     const B = bg||"#000", F = fg||"#FFFFFF";
     const shadow = bg ? "text-shadow:none;" : "";
+    const cr = crest ? '<i class="crest" style="width:'+(G.back.canW*0.26)+'px;height:'+
+                       (G.back.canH*0.22)+'px"></i>' : '';
     return '<div class="slab" style="width:'+G.back.canW+'px;height:'+G.back.canH+'px;'+
-      'left:'+(-t.c*G.back.pitchX)+'px;top:'+(-t.r*G.back.pitchY)+'px;background:'+B+'">'+
-      '<span class="bigword" style="font-size:'+f.fs+'px;color:'+F+';'+shadow+'">'+text+'</span></div>';
+      'left:'+(-t.c*G.back.pitchX)+'px;top:'+(-t.r*G.back.pitchY)+'px;background:'+B+'">'+cr+
+      '<span class="bigword" style="font-size:'+f.fs+'px;color:'+F+';'+shadow+'">'+(text||"")+'</span></div>';
   }
 
   /* ── the night ── */
@@ -1529,6 +1557,8 @@ const roomSim = (function(){
      txt:"Fourteen screens, eight receivers, four broadcasts. Three of the receivers are sitting on the same game."},
     {d:8000,  tag:"Receiver vs broadcast",
      txt:"What we can address is a receiver, not a broadcast."},
+    {d:15200, tag:"Pregame show",
+     txt:"Pregame is downtime — start and length both known, the safest window there is."},
     {d:7000,  tag:"Player scores",
      txt:"Same broadcast, two receivers, two independent switches."},
     {d:5000,  tag:"Reclaim",
@@ -1537,8 +1567,8 @@ const roomSim = (function(){
      txt:"One canvas sliced six ways — the only cue in the room that needs frame sync."},
     {d:7000,  tag:"Touchdown",
      txt:"Score event. Canvas sweeps the word, every receiver switches to the same card. Audio claimed."},
-    {d:11000, tag:"Texas Fight",
-     txt:"Left wall calls, right wall answers, and the quiet side holds white so the room never goes dark."},
+    {d:9000,  tag:"Texas Fight",
+     txt:"Left wall calls, right wall answers, and the quiet side holds bright so the room never goes dark."},
     {d:7000,  tag:"Release",
      txt:"Receivers back on their own broadcasts, house content restored, mix returned to the held reference."}
   ];
@@ -1558,6 +1588,7 @@ const roomSim = (function(){
     const card = function(keys,word,bg,fg){ keys.forEach(function(k){
       p.smode[k]={mode:"ff",word:word,sub:"",bg:bg,fg:fg}; }); };
     const WHITE = ["","#FFFFFF","#FFFFFF"];
+    const ALL = Object.keys(ST);
 
     if(bi===1){
       const step=Math.floor(lt/2650);
@@ -1569,6 +1600,75 @@ const roomSim = (function(){
         p.txt="These three are D2, on the same game. A separate output, so they can do something else entirely."; }
     }
     else if(bi===2){
+      /* ── PREGAME SHOW ── downtime, so the box claims all eight receivers and the jumbotron */
+      const CD=5600, WEL=8400, MATCH=11000, FLASH=12200, BLACK=12500, GAME=12800, BACK=14600;
+      const inShow = lt<GAME;
+      if(inShow) arm();
+      p.audio = lt<BACK;
+
+      if(lt<CD){
+        const phase=(lt/1400)%1;
+        const n=Math.max(1, 8-Math.floor(lt/700));
+        const amp=0.22+0.70*Math.min(1,(8-n)/7);
+        const wv=function(pos){
+          const d=Math.abs(((pos-phase)%1+1.5)%1-0.5);
+          return Math.max(0, 1-d/0.17)*amp;
+        };
+        /* one wave value per RECEIVER, averaged over the screens it feeds */
+        ALL.forEach(function(k){
+          let s=0,c=0; TVS.forEach(function(t){ if(p.assign[t.id]===k){ s+=POS[t.id]; c++; } });
+          p.smode[k]={mode:"cd", n:String(n), wave:wv(c?s/c:0.5)};
+        });
+        p.canvas={mode:"hold", text:String(n), bg:"#0A0908", fg:"#F0B03A", crest:(phase-0.30)/0.40};
+        p.txt = lt<2400
+          ? "Pregame is downtime — start and length both known, the safest window there is. The box takes the whole room."
+          : "A stadium wave across eight receivers and six canvas outputs, every screen holding its own frame.";
+      }
+      else if(lt<WEL){
+        const WORDS=["Welcome","To","BarBoards","Football"];
+        const wi=Math.min(WORDS.length-1, Math.floor((lt-CD)/700));
+        const tin=(lt-CD)-wi*700;
+        const pop=1+0.34*(1-ease(Math.min(1,tin/230)));
+        p.canvas={mode:"hold", text:WORDS[wi], bg:"#0A0908", fg:"#F0B03A", fit:0.78, scale:pop};
+        const hit = tin<190;
+        card(ALL,"BarBoards", hit?"#2A1E07":"#0A0908", hit?"#F0B03A":"#5B4A28");
+        p.txt="Welcome to BarBoards Football — one word at a time, filling all six jumbotron outputs.";
+      }
+      else if(lt<MATCH){
+        card(LEFTST,"Texas","#BF5700","#FFFFFF");
+        card(RIGHTST,"OU","#841617","#FDF9D8");
+        p.canvas={mode:"hold", text:"Texas vs OU", fg:"#FFFFFF",
+                  bg:"linear-gradient(90deg,#BF5700 0%,#BF5700 43%,#841617 57%,#841617 100%)"};
+        p.txt="Texas colours down the left of the room, Oklahoma down the right, and the jumbotron carries the gradient between them.";
+      }
+      else if(lt<FLASH){
+        const u=(lt-MATCH)/(FLASH-MATCH);
+        const on=Math.floor((lt-MATCH)/(220-150*u))%2;
+        if(on){ card(LEFTST,"Texas","#BF5700","#FFFFFF"); card(RIGHTST,WHITE[0],WHITE[1],WHITE[2]); }
+        else  { card(LEFTST,WHITE[0],WHITE[1],WHITE[2]); card(RIGHTST,"OU","#841617","#FDF9D8"); }
+        p.canvas={mode:"hold", text:"Texas vs OU", fg:"#FFFFFF", scale:1+u*0.55,
+                  bg:"linear-gradient(90deg,#BF5700 0%,#BF5700 43%,#841617 57%,#841617 100%)"};
+        p.txt="Both ends of the room trading on an accelerating beat.";
+      }
+      else if(lt<BLACK){
+        card(ALL,WHITE[0],WHITE[1],WHITE[2]);
+        p.canvas={mode:"hold", text:"", bg:"#FFFFFF", fg:"#FFFFFF"};
+        p.txt="Blastoff.";
+      }
+      else if(lt<GAME){
+        card(ALL,"","#000000","#000000");
+        p.canvas={mode:"hold", text:"", bg:"#000000", fg:"#000000"};
+        p.txt="Blastoff.";
+      }
+      else if(lt<BACK){
+        ALL.forEach(function(k){ p.smode[k]={mode:"feed", bc:"ESPN"}; });
+        p.txt="And the room hands off to the game — every screen on the kickoff.";
+      }
+      else {
+        p.txt="Jumbotron handed back, receivers back on their own broadcasts.";
+      }
+    }
+    else if(bi===3){
       const CUT=900, HIT=1500, POP=420, WIN=3400, T1=1700, T2=2700;
       if(lt<CUT){
         p.txt="D3 and D2 are on the same game. A patron's bingo square is one play away.";
@@ -1586,32 +1686,39 @@ const roomSim = (function(){
           : "D3 carries the card, D2 carries the player who hit it. Same broadcast underneath, two receivers, two independent switches.";
       }
     }
-    else if(bi===3){
+    else if(bi===4){
       if(lt<2300){ p.hl={kind:"jumbo"};
         p.txt="The jumbotron is split three ways: three screens off D3, two off D2, one off house."; }
       else{ arm(); p.canvas={mode:"idle"};
-        p.txt="Six screens onto the box — one canvas, six outputs. And every remaining receiver now feeds exactly one screen."; }
+        p.txt="The pregame handed it back; for in-game cues it stays on the box. One canvas, six outputs — and every remaining receiver now feeds exactly one screen."; }
     }
-    else if(bi===4){
+    else if(bi===5){
       arm(); const loop=(lt%4200)/4200;
       p.canvas={mode:"run", text:"Texas Fight", prog:loop};
     }
-    else if(bi===5){
+    else if(bi===6){
       arm(); p.audio=true;
       const loop=(lt%4200)/4200;
       p.canvas={mode:"run", text:"Touchdown", prog:loop};
       const pulse=Math.floor(lt/450)%2;
       card(LEFTST.concat(RIGHTST),"Touchdown",pulse?"#BF5700":"#7A3705","#FFFFFF");
     }
-    else if(bi===6){
+    else if(bi===7){
+      /* the chant: TEXAS FIGHT x3, then OU SUCKS in crimson and cream, then TEXAS FIGHT x2 */
       arm(); p.audio=true;
-      const on=Math.floor(lt/700)%2;
-      if(on===0){ card(LEFTST,"Texas","#BF5700","#FFFFFF"); card(RIGHTST,WHITE[0],WHITE[1],WHITE[2]); }
-      else      { card(LEFTST,WHITE[0],WHITE[1],WHITE[2]); card(RIGHTST,"Fight","#BF5700","#FFFFFF"); }
-      p.canvas={mode:"hold", text:(on===0?"Texas":"Fight"), bg:"#BF5700", fg:"#FFFFFF"};
-      p.txt = on===0
-        ? "Left wall calls TEXAS. Right wall holds white — eight receivers, eight independent switches."
-        : "Right wall answers FIGHT. Left wall holds white. The chant crosses the room, no frame sync needed.";
+      const BEAT=700;
+      const TF={a:"Texas", b:"Fight", bg:"#BF5700", fg:"#FFFFFF", q:"#FFFFFF"};
+      const OU={a:"OU",    b:"Sucks", bg:"#841617", fg:"#FDF9D8", q:"#FDF9D8"};
+      const CHANT=[TF,TF,TF,OU,TF,TF];
+      const slot=Math.min(CHANT.length*2-1, Math.floor(lt/BEAT));
+      const ph=CHANT[Math.floor(slot/2)], calls=(slot%2)===0;
+      if(calls){ card(LEFTST,ph.a,ph.bg,ph.fg); card(RIGHTST,"",ph.q,ph.q); }
+      else     { card(LEFTST,"",ph.q,ph.q);     card(RIGHTST,ph.b,ph.bg,ph.fg); }
+      p.canvas={mode:"hold", text:(calls?ph.a:ph.b), bg:ph.bg, fg:ph.fg, fit:0.78};
+      p.txt = (ph===OU)
+        ? "Fourth time round it turns on Oklahoma — crimson and cream, same two walls, same two switches."
+        : "Left wall calls "+ph.a.toUpperCase()+", right wall answers "+ph.b.toUpperCase()+
+          " — the quiet side holds bright so the room never goes dark.";
     }
 
     /* group inspector */
@@ -1651,21 +1758,23 @@ const roomSim = (function(){
       if(isCanvas){
         const c=p.canvas;
         if(c && (c.mode==="run"||c.mode==="hold")){
-          sig="BB|"+c.mode+"|"+c.text+"|"+(c.bg||"");
-          html=slabHTML(t,c.text,c.bg,c.fg);
+          sig="BB|"+c.mode+"|"+c.text+"|"+(c.bg||"")+"|"+(c.crest!==undefined?"cr":"")+"|"+(c.fit||"");
+          html=slabHTML(t,c.text,c.bg,c.fg,c.crest!==undefined,c.fit);
         }
         else { sig="BB|idle"; html=ffHTML("BarBoards","Canvas · 6 out","#0A0908","#F0B03A",gh); }
       } else {
         const m=p.smode[st];
         if(m.mode==="ff"){ sig=st+"|ff|"+m.word+"|"+m.bg; html=ffHTML(m.word,m.sub,m.bg,m.fg,gh); }
+        else if(m.mode==="cd"){ sig=st+"|cd"; html=cdHTML(gh); }
         else if(m.mode==="bingo"){ sig=st+"|bingo"; html=bingoHTML(gh); }
         else if(m.mode==="score"){ sig=st+"|score"; html=scoreHTML(gh); }
-        else { sig=st+"|feed"; html=feedHTML(BC[bk].k); }
+        else { const eb=m.bc||bk; sig=st+"|feed|"+eb; html=feedHTML(BC[eb].k); }
       }
       if(sig!==t._sig){
         t.glass.innerHTML='<span class="tvid"></span>'+html;
         t.badge=t.glass.querySelector(".tvid");
         t._word=t.glass.querySelector(".bigword");
+        t._crest=t.glass.querySelector(".crest");
         t._fx=grabFX(t.glass);
         t._cue=grabCue(t.glass);
         shrinkToFit(t.glass);
@@ -1691,9 +1800,15 @@ const roomSim = (function(){
       if(lit){ t.el.classList.add("hl"); t.el.style.setProperty("--hlc", isCanvas?"#F0B03A":BC[bk].col); }
       else t.el.classList.remove("hl");
 
-      if(t._word && p.canvas && p.canvas.mode==="hold" && isCanvas){ t._word.style.transform="translateX(0px)"; }
+      if(t._word && p.canvas && p.canvas.mode==="hold" && isCanvas){
+        t._word.style.transform="translateX(0px) scale("+(p.canvas.scale||1)+")";
+      }
+      /* the crest is one transform on one canvas — all six outputs see the same wave */
+      if(t._crest && isCanvas && p.canvas && p.canvas.crest!==undefined){
+        t._crest.style.transform="translateX("+(p.canvas.crest*G.back.canW-G.back.canW*0.13)+"px)";
+      }
       if(t._word && p.canvas && p.canvas.mode==="run" && isCanvas){
-        const f=wordFit(p.canvas.text);
+        const f=wordFit(p.canvas.text,p.canvas.fit);
         const travel=(G.back.canW+f.w)/2+60;
         const pr=p.canvas.prog;
         const x = pr<0.55 ? travel*(1-ease(pr/0.55)) : 0;
