@@ -449,10 +449,9 @@ table.spec td:first-child{font-family:"IBM Plex Mono",monospace;font-size:10.5px
   .axy{display:none}
   .lane{grid-template-columns:1fr;gap:8px}
 }
-@media (prefers-reduced-motion:reduce){
-  .word,.canvas{transition:none !important}
-  .exp,.ph,.sweep{animation:none !important}
-}
+html.nomotion .word,html.nomotion .canvas{transition:none !important}
+html.nomotion .exp,html.nomotion .ph,html.nomotion .sweep,
+html.nomotion .cd .wv,html.nomotion .tv .fx *{animation:none !important}
 </style>
 </head>
 <body>
@@ -795,10 +794,13 @@ table.spec td:first-child{font-family:"IBM Plex Mono",monospace;font-size:10.5px
 <script>
 (function(){
 "use strict";
-/* Windows reports prefers-reduced-motion whenever Settings > Accessibility >
-   Visual effects > Animation effects is off, which silently froze everything.
-   Honour it by default, but never in a way the user can't undo. */
-let RM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* SOFT records the OS "reduce motion" preference. Windows reports it whenever
+   Settings > Accessibility > Visual effects > Animation effects is off, which is
+   common and is NOT a request for a static page — so it never stops playback.
+   It only softens strobing. MOTION is the actual play gate and defaults to on. */
+const SOFT = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let MOTION = true;
+let RM = false;
 
 /* ── wall construction ─────────────────────────────── */
 function buildWall(wall, cols, rows, slices){
@@ -895,7 +897,7 @@ const cover = (function(){
     const els = wall.querySelectorAll('[data-w]');
     const off = (f.wallW+f.width)/2 + 40;
     wall.classList.add("live");
-    if(RM){ show(els); els.forEach(function(e){e.style.transform="translateX(0px) scale("+f.scale+")";}); return; }
+    if(!MOTION){ show(els); els.forEach(function(e){e.style.transform="translateX(0px) scale("+f.scale+")";}); return; }
     move(els,"translateX("+off+"px) scale("+f.scale+")","translateX(0px) scale("+f.scale+")",2200,"cubic-bezier(.16,.9,.24,1)");
     clearTimeout(timer); timer=setTimeout(function(){ flash(wall); },2150);
   }
@@ -918,7 +920,7 @@ const surface = (function(){
     const els = wall.querySelectorAll('[data-w]');
     wall.classList.add("live");
     bar.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.layout===current); });
-    if(RM){ show(els); els.forEach(function(e){e.style.transform="translateX(0px) scale("+f.scale+")";}); return; }
+    if(!MOTION){ show(els); els.forEach(function(e){e.style.transform="translateX(0px) scale("+f.scale+")";}); return; }
     const off=(f.wallW+f.width)/2+40;
     move(els,"translateX("+off+"px) scale("+f.scale+")","translateX(0px) scale("+f.scale+")",1400,"cubic-bezier(.16,.9,.24,1)");
     clearTimeout(timer); timer=setTimeout(function(){flash(wall);},1360);
@@ -985,7 +987,7 @@ const venue = (function(){
   function stop(){ if(iv){ clearInterval(iv); iv=null; } }
   function play(){
     stop(); render();
-    if(RM) return;
+    if(!MOTION) return;
     iv = setInterval(function(){ sel=(sel+1)%SURF.length; render(); }, 3400);
   }
   return {enter:play, layout:render, leave:stop};
@@ -1010,7 +1012,7 @@ const td = (function(){
     const els = wall.querySelectorAll('[data-w]');
     const settled = "translateX(0px) scale("+f.scale+")";
     wall.classList.add("live");
-    if(RM){ show(els); els.forEach(function(e){e.style.transform=settled;}); return; }
+    if(!MOTION){ show(els); els.forEach(function(e){e.style.transform=settled;}); return; }
     const off=(f.wallW+f.width)/2+60;
     move(els,"translateX("+off+"px) scale("+f.scale+")",settled,2600,"cubic-bezier(.14,.85,.2,1)");
     timers.push(setTimeout(function(){ flash(wall); },2560));
@@ -1050,7 +1052,7 @@ const dal = (function(){
     const sA = "translateX(0px) scale("+f.a.scale+")";
     const sB = "translateX(0px) scale("+f.b.scale+")";
     wall.classList.add("live");
-    if(RM){ show(A); show(B); A.forEach(function(e){e.style.transform=sA;}); B.forEach(function(e){e.style.transform=sB;}); return; }
+    if(!MOTION){ show(A); show(B); A.forEach(function(e){e.style.transform=sA;}); B.forEach(function(e){e.style.transform=sB;}); return; }
     const offA=(f.a.wallW+f.a.width)/2+60, offB=(f.b.wallW+f.b.width)/2+60;
     move(A,"translateX("+(-offA)+"px) scale("+f.a.scale+")",sA,2400,"cubic-bezier(.14,.85,.2,1)");
     timers.push(setTimeout(function(){
@@ -1105,7 +1107,7 @@ const tf = (function(){
   }
   function play(){
     step=0; base(); paint(0);
-    if(RM) return;
+    if(!MOTION) return;
     if(iv){clearInterval(iv); iv=null;}
     btn.textContent="Stop";
     iv = setInterval(function(){ step++; paint(step); }, ms);
@@ -1238,7 +1240,7 @@ const run = (function(){
     tl.querySelectorAll(".seg").forEach(function(sg){ sg.classList.toggle("now", +sg.dataset.i===hit.i); });
     head.style.left = (s/TOTAL*100)+"%";
     Array.prototype.forEach.call(bars.children,function(el,i){
-      const h = Math.max(3, b.aud*2 - Math.abs(i-3)*2 + (RM?0:Math.random()*5));
+      const h = Math.max(3, b.aud*2 - Math.abs(i-3)*2 + (!MOTION?0:Math.random()*5));
       el.style.height = h+"px";
       el.style.background = b.aud>=8 ? "var(--cue)" : b.aud>=5 ? "var(--line)" : "#241D18";
     });
@@ -1249,7 +1251,7 @@ const run = (function(){
     stop();
     if(!built) build();
     step = 0; paint(step);
-    if(RM) return;
+    if(!MOTION) return;
     iv = setInterval(function(){ step=(step+1)%TOTAL; paint(step); }, 820);
   }
   return {enter:play, layout:function(){ if(built) paint(step); }, leave:stop};
@@ -1563,14 +1565,14 @@ const roomSim = (function(){
       '<b style="font-size:'+(h*0.30)+'px;color:'+fg+'">'+word+'</b>'+
       (sub?'<s style="color:'+fg+'">'+sub+'</s>':'')+'</div>';
   }
-  function slabHTML(t, text, bg, fg, wave, fit){
+  function slabHTML(t, text, bg, fg, wave, fit, rich){
     const f = wordFit(text||"0", fit);
     const B = bg||"#000", F = fg||"#FFFFFF";
     const shadow = bg ? "text-shadow:none;" : "";
     const cr = wave ? '<i class="wavefill"></i>' : '';
     return '<div class="slab" style="width:'+G.back.canW+'px;height:'+G.back.canH+'px;'+
       'left:'+(-t.c*G.back.pitchX)+'px;top:'+(-t.r*G.back.pitchY)+'px;background:'+B+'">'+cr+
-      '<span class="bigword" style="font-size:'+f.fs+'px;color:'+F+';'+shadow+'">'+(text||"")+'</span></div>';
+      '<span class="bigword" style="font-size:'+f.fs+'px;color:'+F+';'+shadow+'">'+(rich||text||"")+'</span></div>';
   }
 
   /* ── the night ── */
@@ -1588,8 +1590,8 @@ const roomSim = (function(){
      txt:"The jumbotron is split across three receivers."},
     {d:8000,  tag:"Run-across",
      txt:"One canvas sliced six ways — the only cue in the room that needs frame sync."},
-    {d:7000,  tag:"Touchdown",
-     txt:"Score event. Canvas sweeps the word, every receiver switches to the same card. Audio claimed."},
+    {d:8000,  tag:"Touchdown",
+     txt:"Score event. TOUCHDOWN TEXAS runs the wall, then the room goes burnt orange."},
     {d:11800, tag:"Texas Fight",
      txt:"Left wall calls, right wall answers, and the quiet side holds bright so the room never goes dark."},
     {d:7000,  tag:"Release",
@@ -1742,11 +1744,50 @@ const roomSim = (function(){
       p.canvas={mode:"run", text:"Texas Fight", prog:loop};
     }
     else if(bi===6){
+      /* TOUCHDOWN TEXAS scrolls the wall, then the room detonates in burnt orange */
       arm(); p.audio=true;
-      const loop=(lt%4200)/4200;
-      p.canvas={mode:"run", text:"Touchdown", prog:loop};
-      const pulse=Math.floor(lt/450)%2;
-      card(LEFTST.concat(RIGHTST),"Touchdown",pulse?"#BF5700":"#7A3705","#FFFFFF");
+      const W1=1500, SCROLL=2900, FLASH=3150, SHOCK=3550, SETTLE=4600;
+      const TX="#BF5700", HOT="#FF8C1A";
+      if(lt<W1){
+        card(ALL,"","#0A0908","#0A0908");
+        p.canvas={mode:"run", text:"Touchdown", prog:lt/W1, bg:"#050505", fg:"#FFFFFF", fit:0.78};
+        p.txt="TOUCHDOWN runs the full width of the jumbotron — one canvas, six outputs.";
+      }
+      else if(lt<SCROLL){
+        card(ALL,"","#0A0908","#0A0908");
+        p.canvas={mode:"run", text:"Texas", prog:(lt-W1)/(SCROLL-W1), bg:"#050505", fg:TX, fit:0.78};
+        p.txt="Then TEXAS follows it in burnt orange.";
+      }
+      else if(lt<FLASH){
+        card(ALL,"","#FFFFFF","#FFFFFF");
+        p.canvas={mode:"hold", text:"", bg:"#FFFFFF", fg:"#FFFFFF"};
+        p.txt="And the room goes.";
+      }
+      else if(lt<SHOCK){
+        /* the blast races outward from the jumbotron — one trigger time per receiver */
+        const el=lt-FLASH;
+        ALL.forEach(function(k){
+          let s=0,c=0; TVS.forEach(function(t){ if(p.assign[t.id]===k){ s+=POS[t.id]; c++; } });
+          const d=Math.abs((c?s/c:0.5)-0.5)/0.48;
+          const on = el >= d*(SHOCK-FLASH);
+          p.smode[k]={mode:"ff", word:"", sub:"", bg:on?TX:"#FFFFFF", fg:on?TX:"#FFFFFF"};
+        });
+        p.canvas={mode:"hold", text:"Touchdown", bg:TX, fg:"#FFFFFF", fit:0.78, scale:1.55};
+        p.txt="Burnt orange racing out from the feature wall to both corners of the room.";
+      }
+      else if(lt<SETTLE){
+        const u=(lt-SHOCK)/(SETTLE-SHOCK);
+        const s=Math.floor((lt-SHOCK)/((SOFT?340:110)+230*u))%2;
+        card(ALL,"", s?HOT:TX, "#FFFFFF");
+        p.canvas={mode:"hold", text:"Touchdown", bg:TX, fg:"#FFFFFF", fit:0.78, scale:1.55-0.55*u};
+        p.txt="Fourteen screens, one colour. Audio claimed.";
+      }
+      else {
+        const br=Math.floor((lt-SETTLE)/620)%2;
+        card(ALL,"Texas", br?"#C95E06":TX, "#FFFFFF");
+        p.canvas={mode:"hold", text:"Touchdown", bg:TX, fg:"#FFFFFF", fit:0.78};
+        p.txt="Fourteen screens, one colour. Audio claimed.";
+      }
     }
     else if(bi===7){
       /* the chant: TEXAS FIGHT x3, then OU SUCKS in crimson and cream, then TEXAS FIGHT x2 */
@@ -1803,8 +1844,8 @@ const roomSim = (function(){
       if(isCanvas){
         const c=p.canvas;
         if(c && (c.mode==="run"||c.mode==="hold")){
-          sig="BB|"+c.mode+"|"+c.text+"|"+(c.bg||"")+"|"+(c.clip?"wv":"")+"|"+(c.fit||"");
-          html=slabHTML(t,c.text,c.bg,c.fg,!!c.clip,c.fit);
+          sig="BB|"+c.mode+"|"+c.text+"|"+(c.bg||"")+"|"+(c.clip?"wv":"")+"|"+(c.fit||"")+"|"+(c.rich?"rich":"");
+          html=slabHTML(t,c.text,c.bg,c.fg,!!c.clip,c.fit,c.rich);
         }
         else { sig="BB|idle"; html=ffHTML("BarBoards","Canvas · 6 out","#0A0908","#F0B03A",gh); }
       } else {
@@ -1889,20 +1930,47 @@ const roomSim = (function(){
 
   /* ── clock + transport ── */
   let t0=0, paused=false, raf=null, seek=0, running=false;
+  let ticks=0, fallback=null, watchdog=null;
+  function step(now){
+    if(!running) return;
+    ticks++;
+    if(!paused){ seek = (now||performance.now()) - t0; }
+    paint(seek);
+  }
   function frame(now){
     if(!running) return;
-    if(!paused){ seek = now - t0; }
-    paint(seek);
+    step(now);
     raf=requestAnimationFrame(frame);
+  }
+  function useTimer(){
+    if(fallback) return;
+    cancelAnimationFrame(raf); raf=null;
+    fallback=setInterval(function(){ step(performance.now()); }, 33);
   }
   function start(){
     if(!built) build();
-    running=true; paused=false;
+    running=true; paused=false; ticks=0;
     t0=performance.now()-seek;
     playBtn.textContent="Pause";
+    if(fallback){ clearInterval(fallback); fallback=null; }
     cancelAnimationFrame(raf); raf=requestAnimationFrame(frame);
+    /* if rAF has not delivered a frame in 500 ms, drive it from a timer instead */
+    clearTimeout(watchdog);
+    watchdog=setTimeout(function(){ if(running && ticks<2) useTimer(); }, 500);
   }
-  function stop(){ running=false; cancelAnimationFrame(raf); }
+  function stop(){
+    running=false;
+    cancelAnimationFrame(raf);
+    clearTimeout(watchdog);
+    if(fallback){ clearInterval(fallback); fallback=null; }
+  }
+  /* a backgrounded tab suspends rAF; pick the clock back up on return */
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="visible" && running && !paused){
+      t0=performance.now()-seek;
+      if(!fallback){ cancelAnimationFrame(raf); raf=requestAnimationFrame(frame); }
+    }
+  });
   playBtn.addEventListener("click",function(){
     if(!running){ start(); return; }   /* user asked for motion explicitly — always allow */
     paused=!paused;
@@ -1937,7 +2005,7 @@ const roomSim = (function(){
   return {enter:function(){
             if(!built) build();
             fit(); paint(seek);
-            if(RM){ running=false; playBtn.textContent="Play"; } else start();
+            if(MOTION) start(); else { running=false; playBtn.textContent="Play"; }
           },
           leave:stop, fit:fit};
 })();
@@ -1982,12 +2050,13 @@ const tabsCtl = (function(){
 (function(){
   const btn=document.getElementById("motion");
   function label(){
-    btn.textContent = RM ? "\u25B6 Motion off \u2014 click to play" : "Motion on";
-    btn.classList.toggle("alert", RM);
-    btn.setAttribute("aria-pressed", !RM);
+    document.documentElement.classList.toggle("nomotion", !MOTION);
+    btn.textContent = MOTION ? "Motion on" : "\u25B6 Motion off";
+    btn.classList.toggle("alert", !MOTION);
+    btn.setAttribute("aria-pressed", MOTION);
   }
   btn.addEventListener("click",function(){
-    RM=!RM; label();
+    MOTION=!MOTION; RM=!MOTION; label();
     if(document.getElementById("view-room").classList.contains("on")){
       roomSim.leave(); roomSim.enter();
     } else {
