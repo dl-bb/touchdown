@@ -298,7 +298,7 @@ table.spec td:first-child{font-family:"IBM Plex Mono",monospace;font-size:10.5px
 .roomtop{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:2px}
 .roomtop h2{font-size:clamp(20px,2.4vw,30px)}
 .roomscaler{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.roomstage{width:1500px;height:600px;perspective:1500px;perspective-origin:50% 46%;flex:none;position:relative}
+.roomstage{width:1500px;height:640px;perspective:1500px;perspective-origin:50% 43%;flex:none;position:relative}
 .room{position:absolute;inset:0;transform-style:preserve-3d}
 
 .wall3{position:absolute;left:50%;top:50%;transform-style:preserve-3d}
@@ -409,6 +409,71 @@ table.spec td:first-child{font-family:"IBM Plex Mono",monospace;font-size:10.5px
 .slab .bigword{font-family:"Anton",sans-serif;white-space:nowrap;line-height:1;color:#fff;
   text-transform:uppercase;text-shadow:0 0 30px rgba(255,255,255,.2)}
 
+/* ── foreground overlay: patron phone + PA bubble ── */
+.stageover{position:absolute;inset:0;z-index:10;pointer-events:none}
+
+.phone{position:absolute;left:calc(50% + 30px);top:372px;width:154px;
+  transform:rotate(-2.5deg);transform-origin:50% 100%}
+.pbody{position:relative;background:#16130F;border:1px solid #3A2F26;border-radius:16px;padding:6px 5px 7px;
+  box-shadow:0 26px 50px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.05) inset}
+.pnotch{position:absolute;left:50%;top:4px;transform:translateX(-50%);width:44px;height:4px;
+  background:#0A0806;border-radius:3px;z-index:2}
+.pscreen{background:#08090B;border-radius:11px;overflow:hidden;padding:11px 8px 8px}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:5px}
+.phead b{font-family:"Anton",sans-serif;font-weight:400;font-size:13.5px;letter-spacing:.02em;
+  text-transform:uppercase;color:#F0B03A;line-height:1}
+.phead i{font-family:"IBM Plex Mono",monospace;font-style:normal;font-size:6px;letter-spacing:.14em;
+  color:#fff;background:#E23B2E;padding:2px 4px;border-radius:2px}
+.pmeta{display:flex;justify-content:space-between;font-family:"IBM Plex Mono",monospace;
+  font-size:6.5px;letter-spacing:.09em;text-transform:uppercase;color:#8A7C70;margin-bottom:6px}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.pcel{aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;
+  border:1px solid rgba(240,176,58,.24);border-radius:2px;background:rgba(240,176,58,.05);
+  font-family:"IBM Plex Mono",monospace;font-size:7px;letter-spacing:.02em;line-height:1.05;
+  color:#B9AEA1;padding:1px}
+.pcel.free{background:rgba(240,176,58,.16);color:#F0B03A}
+.pcel.d{background:#BF5700;border-color:#BF5700;color:#fff}
+.pcel.hit{box-shadow:0 0 0 1.5px #fff inset,0 0 8px rgba(255,255,255,.7)}
+.pcel.win{background:#F0B03A;border-color:#F0B03A;color:#1A1206}
+.pfoot{display:flex;align-items:baseline;justify-content:space-between;margin-top:7px}
+.ppts{font-family:"Anton",sans-serif;font-size:17px;line-height:1;color:#F0B03A}
+.pdelta{font-family:"IBM Plex Mono",monospace;font-size:7px;letter-spacing:.1em;color:#7FC08A;opacity:0}
+.pbtn{margin-top:6px;text-align:center;font-family:"IBM Plex Mono",monospace;font-size:6.6px;
+  letter-spacing:.13em;text-transform:uppercase;color:#8A7C70;border:1px solid #2A231C;
+  border-radius:3px;padding:4px 0}
+.pbtn.live{background:#BF5700;border-color:#BF5700;color:#fff}
+.pbtn.won{background:#F0B03A;border-color:#F0B03A;color:#1A1206}
+
+/* PA speaker mounted above the left row */
+.spk{position:absolute;transform-style:preserve-3d}
+.spkbox{position:relative;background:linear-gradient(180deg,#241C16,#120E0B);border:1px solid #3A2E25;
+  border-radius:4px;padding:7px 8px;box-shadow:0 8px 20px rgba(0,0,0,.6);
+  display:flex;align-items:center;gap:7px}
+.spkcone{width:34px;height:34px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 42% 38%,#4A3B2E,#0C0908 68%);
+  border:1px solid #4A3B2E;position:relative}
+.spkcone::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;
+  border-radius:50%;background:#0A0807;border:1px solid #3A2E25}
+.spktw{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 40% 36%,#3E3227,#0B0908);
+  border:1px solid #3A2E25;flex:none}
+.spk .rings{position:absolute;right:-9px;top:50%;transform:translateY(-50%);
+  display:flex;align-items:center;gap:3px;opacity:0;transition:opacity .2s}
+.spk.on .rings{opacity:1}
+.spk .rings i{width:3px;border-radius:2px;background:#F0B03A;display:block}
+.spk.on .spkcone{border-color:#F0B03A;box-shadow:0 0 12px rgba(240,176,58,.4)}
+
+/* the announcement bubble, drawn flat so it stays readable */
+.pa{position:absolute;left:26px;top:78px;width:336px}
+.bub{position:relative;background:#F4EEE2;color:#14110E;border-radius:12px;padding:11px 13px;
+  font-family:"IBM Plex Sans",sans-serif;font-size:13px;line-height:1.35;font-weight:500;
+  box-shadow:0 14px 30px rgba(0,0,0,.55);opacity:0;transform:translateY(8px) scale(.94);
+  transform-origin:16px 100%;transition:opacity .18s ease,transform .26s cubic-bezier(.2,.9,.3,1)}
+.bub.on{opacity:1;transform:none}
+.bub::after{content:"";position:absolute;left:20px;bottom:-9px;width:0;height:0;
+  border:10px solid transparent;border-top-color:#F4EEE2;border-bottom:0}
+.bub b{display:block;font-family:"IBM Plex Mono",monospace;font-size:8px;letter-spacing:.16em;
+  text-transform:uppercase;color:#8A7C70;margin-bottom:4px;font-weight:600}
+
 /* room hud */
 .hud{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;margin-top:8px}
 .legend{display:flex;gap:8px;flex-wrap:wrap}
@@ -463,6 +528,7 @@ html.nomotion .cd .wv,html.nomotion .tv .fx *{animation:none !important}
     <button class="tab" id="tab-deck" role="tab" aria-selected="false" aria-controls="view-deck">Presentation</button>
   </div>
   <span class="topright">
+    <button class="motion" id="sound" type="button">Sound</button>
     <button class="motion" id="motion" type="button">Motion</button>
     <span id="counter">01 / 13</span>
   </span>
@@ -771,6 +837,22 @@ html.nomotion .cd .wv,html.nomotion .tv .fx *{animation:none !important}
         <div class="wall3 w-left"  id="wall-left"></div>
         <div class="wall3 w-right" id="wall-right"></div>
         <div class="wall3 w-back"  id="wall-back"></div>
+      </div>
+
+      <div class="stageover">
+        <div class="pa"><div class="bub" id="bub"></div></div>
+        <div class="phone">
+          <div class="pbody">
+            <div class="pnotch"></div>
+            <div class="pscreen">
+              <div class="phead"><b>Stadium Squares</b><i id="ph-live">Live</i></div>
+              <div class="pmeta"><span>Marisol R.</span><span>Table 12</span></div>
+              <div class="pgrid" id="ph-grid"></div>
+              <div class="pfoot"><span class="ppts" id="ph-pts">1240</span><span class="pdelta" id="ph-delta">+150</span></div>
+              <div class="pbtn" id="ph-btn">Card is live</div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1392,6 +1474,18 @@ const roomSim = (function(){
       const d=document.createElement("div"); d.className="tbl";
       d.style.left=p[0]+"px"; d.style.top=p[1]+"px"; floor.appendChild(d);
     });
+    (function(){
+      const wl=document.getElementById("wall-left");
+      const s=document.createElement("div");
+      s.className="spk"; s.id="spk";
+      s.style.left=(G.side.ox+G.side.pitchX*0.72)+"px";
+      s.style.top ="58px";
+      s.style.width="132px";
+      s.innerHTML='<div class="spkbox"><div class="spkcone"></div><div class="spktw"></div>'+
+                  '<div class="rings"><i></i><i></i><i></i></div></div>';
+      wl.appendChild(s);
+      els.spk=s; els.rings=s.querySelectorAll(".rings i");
+    })();
     TVS.forEach(function(t){
       const host = document.getElementById("wall-"+(t.wall==="back"?"back":t.wall));
       const d = document.createElement("div");
@@ -1575,6 +1669,93 @@ const roomSim = (function(){
       '<span class="bigword" style="font-size:'+f.fs+'px;color:'+F+';'+shadow+'">'+(rich||text||"")+'</span></div>';
   }
 
+  /* ── sound: everything synthesized, so there are no assets to load and
+     nothing to fail on a locked-down network. Off until the user opts in,
+     because browsers block audio before a gesture anyway. ── */
+  const Snd = (function(){
+    let ac=null, bus=null, on=false;
+    function ctx(){
+      if(ac) return ac;
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC) return null;
+      ac=new AC(); bus=ac.createGain(); bus.gain.value=0.22; bus.connect(ac.destination);
+      return ac;
+    }
+    function tone(f,dur,type,peak,slide){
+      if(!on||!ctx()) return;
+      const t=ac.currentTime, o=ac.createOscillator(), g=ac.createGain();
+      o.type=type||"sine"; o.frequency.setValueAtTime(f,t);
+      if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,slide),t+dur);
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(peak||0.3,t+0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t+dur+0.02);
+    }
+    function noise(dur,f,q,peak){
+      if(!on||!ctx()) return;
+      const t=ac.currentTime, n=Math.floor(ac.sampleRate*dur);
+      const buf=ac.createBuffer(1,n,ac.sampleRate), d=buf.getChannelData(0);
+      for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
+      const s=ac.createBufferSource(); s.buffer=buf;
+      const bp=ac.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=f; bp.Q.value=q||1;
+      const g=ac.createGain();
+      g.gain.setValueAtTime(peak||0.3,t);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      s.connect(bp); bp.connect(g); g.connect(bus); s.start(t); s.stop(t+dur);
+    }
+    return {
+      get on(){ return on; },
+      enable(){ on=true; const c=ctx(); if(c && c.state==="suspended") c.resume();
+                tone(880,0.09,"sine",0.16); },
+      disable(){ on=false; },
+      tick(n){ tone(360+(8-n)*46,0.10,"square",0.13); },
+      whoosh(){ noise(0.34,1250,0.7,0.20); },
+      thump(){ tone(150,0.20,"sine",0.42,52); noise(0.07,2100,1.4,0.10); },
+      chime(){ tone(784,0.20,"sine",0.20); setTimeout(function(){tone(1175,0.28,"sine",0.16);},95); },
+      ding(){ [1046,1318,1568].forEach(function(f,i){
+                setTimeout(function(){ tone(f,0.34,"triangle",0.20); }, i*85); }); },
+      horn(){ tone(196,0.62,"sawtooth",0.16,196); tone(294,0.62,"sawtooth",0.11,294); },
+      blast(){ tone(88,0.85,"sine",0.55,26); noise(0.60,520,0.5,0.42); },
+      roar(d){ noise(d||1.5,700,0.35,0.24); }
+    };
+  })();
+
+  /* ── patron phone: Stadium Squares ── */
+  const SQ = ["3&Out","Sack","Punt","Flag",
+              "TD","FG","1st Dn","Int",
+              "Fumble","Blitz","Deep","20+"];
+  const PRE = [1,2,3,5,8,11];   /* already daubed — the top row needs only 3 & Out */
+  const WINLINE = [0,1,2,3];
+  const phGrid=document.getElementById("ph-grid");
+  const phPts=document.getElementById("ph-pts"), phDelta=document.getElementById("ph-delta");
+  const phBtn=document.getElementById("ph-btn"), phLive=document.getElementById("ph-live");
+  const bub=document.getElementById("bub");
+  (function(){
+    phGrid.innerHTML = SQ.map(function(s,i){
+      return '<div class="pcel">'+s+'</div>';
+    }).join("");
+  })();
+  const phCels=[].slice.call(phGrid.children);
+  let phSig="";
+  function paintPhone(m){
+    const sig=JSON.stringify(m);
+    if(sig===phSig) return; phSig=sig;
+    phCels.forEach(function(c,i){
+      const won   = m.win && WINLINE.indexOf(i)>=0;
+      const daub  = PRE.indexOf(i)>=0 || (m.hit && i===0);
+      c.className = "pcel"+(won?" win":(daub?" d":""))+(m.hit && i===0 && !m.win ? " hit":"");
+    });
+    phPts.textContent=m.pts;
+    phDelta.textContent=m.dtxt;
+    phDelta.style.opacity=m.dshow?1:0;
+    phBtn.textContent=m.btn;
+    phBtn.className="pbtn"+(m.btnState?" "+m.btnState:"");
+    phLive.textContent=m.live;
+    phLive.style.background=m.liveCol;
+  }
+  const PH_IDLE={hit:false,win:false,pts:"1,240",dtxt:"",dshow:false,
+                 btn:"Card is live",btnState:"",live:"Live",liveCol:"#E23B2E"};
+
   /* ── the night ── */
   const ease = function(x){ return 1-Math.pow(1-x,3); };
   const BEATS = [
@@ -1605,7 +1786,8 @@ const roomSim = (function(){
     const b=BEATS[bi], lt=T-b.t0;
 
     const p={bi:bi, tag:b.tag, txt:b.txt, hl:null, audio:false,
-             assign:Object.assign({},BASE), canvasIds:null, canvas:null, smode:{}, groups:[]};
+             assign:Object.assign({},BASE), canvasIds:null, canvas:null, smode:{}, groups:[],
+             phone:PH_IDLE, say:null, snd:null};
     Object.keys(ST).forEach(function(k){ p.smode[k]={mode:"feed"}; });
 
     const arm  = function(){ p.canvasIds=JUMBO; JUMBO.forEach(function(id){ p.assign[id]="BB"; }); };
@@ -1670,6 +1852,10 @@ const roomSim = (function(){
         p.txt = lt<2400
           ? "Pregame is downtime — start and length both known, the safest window there is. The box takes the whole room."
           : "The wave takes on the two teams as it runs — burnt orange down the left of the room, crimson down the right.";
+        p.snd="cd:"+n;
+        p.phone={hit:false,win:false,pts:"1,240",dtxt:"",dshow:false,
+                 btn:"Kickoff in "+n,btnState:"live",live:"Pregame",liveCol:"#7154A8"};
+        if(lt<2400) p.say={who:"House PA",txt:"Gentlemen, start your squares — Stadium Squares cards are live on every table."};
       }
       else if(lt<WEL){
         const WORDS=["Welcome","To","BarBoards","Football"];
@@ -1680,6 +1866,8 @@ const roomSim = (function(){
         const hit = tin<190;
         card(ALL,"BarBoards", hit?"#2A1E07":"#0A0908", hit?"#F0B03A":"#5B4A28");
         p.txt="Welcome to BarBoards Football — one word at a time, filling all six jumbotron outputs.";
+        p.snd="wel:"+wi;
+        p.say={who:"House PA",txt:"Ladies and gentlemen — welcome to BarBoards Football."};
       }
       else if(lt<MATCH){
         card(LEFTST,"Texas","#BF5700","#FFFFFF");
@@ -1687,6 +1875,8 @@ const roomSim = (function(){
         p.canvas={mode:"hold", text:"Texas vs OU", fg:"#FFFFFF",
                   bg:"linear-gradient(90deg,#BF5700 0%,#BF5700 43%,#841617 57%,#841617 100%)"};
         p.txt="Texas colours down the left of the room, Oklahoma down the right, and the jumbotron carries the gradient between them.";
+        p.snd="matchup";
+        p.say={who:"House PA",txt:"Tonight: the Texas Longhorns versus the Oklahoma Sooners."};
       }
       else if(lt<FLASH){
         const u=(lt-MATCH)/(FLASH-MATCH);
@@ -1696,11 +1886,12 @@ const roomSim = (function(){
         p.canvas={mode:"hold", text:"Texas vs OU", fg:"#FFFFFF", scale:1+u*0.55,
                   bg:"linear-gradient(90deg,#BF5700 0%,#BF5700 43%,#841617 57%,#841617 100%)"};
         p.txt="Both ends of the room trading on an accelerating beat.";
+        p.snd="flash:"+Math.floor((lt-MATCH)/180);
       }
       else if(lt<BLACK){
         card(ALL,WHITE[0],WHITE[1],WHITE[2]);
         p.canvas={mode:"hold", text:"", bg:"#FFFFFF", fg:"#FFFFFF"};
-        p.txt="Blastoff.";
+        p.txt="Blastoff."; p.snd="blastoff";
       }
       else if(lt<GAME){
         card(ALL,"","#000000","#000000");
@@ -1710,6 +1901,8 @@ const roomSim = (function(){
       else if(lt<BACK){
         ALL.forEach(function(k){ p.smode[k]={mode:"feed", bc:"ESPN"}; });
         p.txt="And the room hands off to the game — every screen on the kickoff.";
+        p.snd="kickoff";
+        p.say={who:"House PA",txt:"Here we go. Kickoff."};
       }
       else {
         p.txt="Jumbotron handed back, receivers back on their own broadcasts.";
@@ -1719,6 +1912,8 @@ const roomSim = (function(){
       const CUT=900, HIT=1500, POP=420, WIN=3400, T1=1700, T2=2700;
       if(lt<CUT){
         p.txt="D3 and D2 are on the same game. A patron's bingo square is one play away.";
+        p.phone={hit:false,win:false,pts:"1,240",dtxt:"",dshow:false,
+                 btn:"One square to go",btnState:"",live:"Live",liveCol:"#E23B2E"};
       } else {
         const hitOn=lt>=HIT, win=lt>=WIN;
         const pop = hitOn ? Math.min(1,(lt-HIT)/POP) : 0;
@@ -1731,6 +1926,17 @@ const roomSim = (function(){
         p.txt = win
           ? "Line complete. D3's four screens all show the card, D2's three all show the player — each receiver still perfectly in step with itself."
           : "D3 carries the card, D2 carries the player who hit it. Same broadcast underneath, two receivers, two independent switches.";
+        p.snd = win ? "bingo:win" : (hitOn ? "bingo:hit" : null);
+        p.phone = win
+          ? {hit:true,win:true,pts:"1,390",dtxt:"Bingo · +150",dshow:true,
+             btn:"Bingo — claim at the bar",btnState:"won",live:"Winner",liveCol:"#F0B03A"}
+          : {hit:hitOn,win:false,pts:String(1240+Math.round(150*prog)).replace(/(\d)(\d{3})$/,"$1,$2"),
+             dtxt:"+150",dshow:lt>=T1,btn:hitOn?"3 & Out — daubed":"One square to go",
+             btnState:hitOn?"live":"",live:"Live",liveCol:"#E23B2E"};
+        if(win){
+          p.audio=true;
+          p.say={who:"House PA",txt:"Stadium Squares — Marisol at table twelve just filled a line. Bingo!"};
+        }
       }
     }
     else if(bi===4){
@@ -1746,22 +1952,25 @@ const roomSim = (function(){
     else if(bi===6){
       /* TOUCHDOWN TEXAS scrolls the wall, then the room detonates in burnt orange */
       arm(); p.audio=true;
+      p.say={who:"House PA",txt:"Touchdown, Texas!"};
       const W1=1500, SCROLL=2900, FLASH=3150, SHOCK=3550, SETTLE=4600;
       const TX="#BF5700", HOT="#FF8C1A";
       if(lt<W1){
         card(ALL,"","#0A0908","#0A0908");
         p.canvas={mode:"run", text:"Touchdown", prog:lt/W1, bg:"#050505", fg:"#FFFFFF", fit:0.78};
         p.txt="TOUCHDOWN runs the full width of the jumbotron — one canvas, six outputs.";
+        p.snd="td:w1";
       }
       else if(lt<SCROLL){
         card(ALL,"","#0A0908","#0A0908");
         p.canvas={mode:"run", text:"Texas", prog:(lt-W1)/(SCROLL-W1), bg:"#050505", fg:TX, fit:0.78};
         p.txt="Then TEXAS follows it in burnt orange.";
+        p.snd="td:w2";
       }
       else if(lt<FLASH){
         card(ALL,"","#FFFFFF","#FFFFFF");
         p.canvas={mode:"hold", text:"", bg:"#FFFFFF", fg:"#FFFFFF"};
-        p.txt="And the room goes.";
+        p.txt="And the room goes."; p.snd="td:blast";
       }
       else if(lt<SHOCK){
         /* the blast races outward from the jumbotron — one trigger time per receiver */
@@ -1773,7 +1982,7 @@ const roomSim = (function(){
           p.smode[k]={mode:"ff", word:"", sub:"", bg:on?TX:"#FFFFFF", fg:on?TX:"#FFFFFF"};
         });
         p.canvas={mode:"hold", text:"Touchdown", bg:TX, fg:"#FFFFFF", fit:0.78, scale:1.55};
-        p.txt="Burnt orange racing out from the feature wall to both corners of the room.";
+        p.txt="Burnt orange racing out from the feature wall to both corners of the room."; p.snd="td:roar";
       }
       else if(lt<SETTLE){
         const u=(lt-SHOCK)/(SETTLE-SHOCK);
@@ -1801,10 +2010,19 @@ const roomSim = (function(){
       if(calls){ card(LEFTST,ph.a,ph.bg,ph.fg); card(RIGHTST,"",ph.q,ph.q); }
       else     { card(LEFTST,"",ph.q,ph.q);     card(RIGHTST,ph.b,ph.bg,ph.fg); }
       p.canvas={mode:"hold", text:(calls?ph.a:ph.b), bg:ph.bg, fg:ph.fg, fit:0.78};
+      p.snd="chant:"+slot;
+      if(slot<2) p.say={who:"House PA",txt:"Everybody on your feet — Texas Fight!"};
+      p.phone={hit:false,win:false,pts:"1,390",dtxt:"",dshow:false,
+               btn:"Tap to cheer",btnState:"live",live:"Live",liveCol:"#E23B2E"};
       p.txt = (ph===OU)
         ? "Fourth time round it turns on Oklahoma — crimson and cream, same two walls, same two switches."
         : "Left wall calls "+ph.a.toUpperCase()+", right wall answers "+ph.b.toUpperCase()+
           " — the quiet side holds bright so the room never goes dark.";
+    }
+
+    if(bi===8 && lt<2600){
+      p.say={who:"House PA",txt:"Back to the game. Squares stay live all night."};
+      if(lt<130) p.snd="release";
     }
 
     /* group inspector */
@@ -1832,6 +2050,23 @@ const roomSim = (function(){
     d.textContent=b.tag; scrub.appendChild(d);
   });
 
+  let lastSnd=null, lastSay="", lastMs=0, lastFire=0, dragging=false;
+  function fire(key){
+    const k=key.split(":")[0], v=key.split(":")[1];
+    if(k==="cd")        Snd.tick(parseInt(v,10));
+    else if(k==="wel")  Snd.whoosh();
+    else if(k==="matchup"){ Snd.horn(); }
+    else if(k==="flash")Snd.thump();
+    else if(k==="blastoff"){ Snd.blast(); setTimeout(function(){Snd.roar(1.6);},130); }
+    else if(k==="kickoff") Snd.roar(1.1);
+    else if(key==="bingo:hit") Snd.chime();
+    else if(key==="bingo:win") Snd.ding();
+    else if(key==="td:w1"||key==="td:w2") Snd.whoosh();
+    else if(key==="td:blast"){ Snd.blast(); }
+    else if(key==="td:roar") Snd.roar(2.0);
+    else if(k==="chant")Snd.thump();
+    else if(k==="release")Snd.chime();
+  }
   function paint(ms){
     const p = plan(ms);
     const FX = srcFX(ms);
@@ -1921,6 +2156,33 @@ const roomSim = (function(){
       return '<span class="igrp '+g.k+'">'+g.txt+' <em>'+g.em+'</em></span>';
     }).join("") + (p.audio ? '<span class="igrp aud">Audio claimed</span>' : "");
 
+    paintPhone(p.phone||PH_IDLE);
+
+    /* the speaker lights only while BarBoards holds the audio bus */
+    if(els.spk){
+      els.spk.classList.toggle("on", !!p.audio);
+      if(p.audio) els.rings.forEach(function(r,i){
+        const a=Math.abs(Math.sin(ms/150 + i*0.9));
+        r.style.height=(6+a*13).toFixed(1)+"px";
+      });
+    }
+
+    /* announcements */
+    const sayKey = p.say ? p.say.who+"|"+p.say.txt : "";
+    if(sayKey!==lastSay){
+      lastSay=sayKey;
+      if(p.say){ bub.innerHTML='<b>'+p.say.who+'</b>'+p.say.txt; bub.classList.add("on"); }
+      else bub.classList.remove("on");
+    }
+
+    /* sound fires on the edge of a cue key, never per frame */
+    if(p.snd!==lastSnd){
+      lastSnd=p.snd;
+      const now=performance.now();
+      if(p.snd && Snd.on && !dragging && now-lastFire>90){ fire(p.snd); lastFire=now; }
+    }
+    lastMs=ms;
+
     rtag.textContent=p.tag; rtxt.textContent=p.txt;
     const T=((ms%SPAN)+SPAN)%SPAN;
     phead.style.left=(T/SPAN*100)+"%";
@@ -1984,7 +2246,6 @@ const roomSim = (function(){
     if(!built) build();
     paint(seek);
   }
-  let dragging=false;
   scrub.addEventListener("pointerdown",function(e){ dragging=true; scrub.setPointerCapture(e.pointerId); seekTo(e); });
   scrub.addEventListener("pointermove",function(e){ if(dragging) seekTo(e); });
   scrub.addEventListener("pointerup",function(){ dragging=false; });
@@ -1993,7 +2254,7 @@ const roomSim = (function(){
   const scaler=document.getElementById("roomscaler"), stage=document.getElementById("roomstage");
   /* the stage box is 1500x600 of layout, but the 3D projection of the near wall
      edges is 1460 wide — that is what has to touch the window edges. */
-  const VIS_W = 1460, KEEP_H = 440;
+  const VIS_W = 1460, KEEP_H = 566;
   function fit(){
     const r=scaler.getBoundingClientRect();
     if(!r.width||!r.height) return;
@@ -2001,13 +2262,16 @@ const roomSim = (function(){
     stage.style.transform="scale("+s+")";
   }
   window.addEventListener("resize",fit);
+  /* the HUD wraps to more rows on narrow windows, which shrinks the scaler after
+     fit() has already run — watch the box itself rather than the window */
+  if(window.ResizeObserver) new ResizeObserver(function(){ fit(); }).observe(scaler);
 
   return {enter:function(){
             if(!built) build();
             fit(); paint(seek);
             if(MOTION) start(); else { running=false; playBtn.textContent="Play"; }
           },
-          leave:stop, fit:fit};
+          leave:stop, fit:fit, snd:Snd};
 })();
 
 /* ── tabs ──────────────────────────────────────────── */
@@ -2044,6 +2308,23 @@ const tabsCtl = (function(){
       }
     }
   };
+})();
+
+/* ── sound toggle: the click is also what unlocks the audio context ── */
+(function(){
+  const btn=document.getElementById("sound");
+  function label(){
+    const on=roomSim.snd.on;
+    btn.textContent = on ? "\u25CF Sound on" : "Sound off";
+    btn.classList.toggle("alert", on);
+    btn.setAttribute("aria-pressed", on);
+  }
+  btn.addEventListener("click",function(){
+    const S=roomSim.snd;
+    S.on ? S.disable() : S.enable();
+    label();
+  });
+  label();
 })();
 
 /* ── motion override ─────────────────────────────── */
