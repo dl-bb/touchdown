@@ -412,21 +412,23 @@ table.spec td:first-child{font-family:"IBM Plex Mono",monospace;font-size:10.5px
 /* ── foreground overlay: patron phone + PA bubble ── */
 .stageover{position:absolute;inset:0;z-index:10;pointer-events:none}
 
-.phone{position:absolute;left:calc(50% + 30px);top:372px;width:154px;
-  transform:rotate(-2.5deg);transform-origin:50% 100%}
-.pbody{position:relative;background:#16130F;border:1px solid #3A2F26;border-radius:16px;padding:6px 5px 7px;
+.phone{position:absolute;left:calc(50% + 30px);top:403px;width:154px;
+  transform:translateY(var(--park,300px)) rotate(-2.5deg);transform-origin:50% 100%;
+  transition:transform .62s cubic-bezier(.22,.86,.26,1)}
+.phone.up{transform:translateY(0) rotate(-2.5deg)}
+.pbody{position:relative;background:#16130F;border:1px solid #3A2F26;border-radius:15px;padding:5px 5px 5px;
   box-shadow:0 26px 50px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.05) inset}
 .pnotch{position:absolute;left:50%;top:4px;transform:translateX(-50%);width:44px;height:4px;
   background:#0A0806;border-radius:3px;z-index:2}
-.pscreen{background:#08090B;border-radius:11px;overflow:hidden;padding:11px 8px 8px}
-.phead{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:5px}
-.phead b{font-family:"Anton",sans-serif;font-weight:400;font-size:13.5px;letter-spacing:.02em;
+.pscreen{position:relative;background:#08090B;border-radius:10px;overflow:hidden;padding:8px 8px 6px}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:4px}
+.phead b{font-family:"Anton",sans-serif;font-weight:400;font-size:12px;letter-spacing:.02em;
   text-transform:uppercase;color:#F0B03A;line-height:1}
 .phead i{font-family:"IBM Plex Mono",monospace;font-style:normal;font-size:6px;letter-spacing:.14em;
   color:#fff;background:#E23B2E;padding:2px 4px;border-radius:2px}
 .pmeta{display:flex;justify-content:space-between;font-family:"IBM Plex Mono",monospace;
-  font-size:6.5px;letter-spacing:.09em;text-transform:uppercase;color:#8A7C70;margin-bottom:6px}
-.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+  font-size:6.2px;letter-spacing:.09em;text-transform:uppercase;color:#8A7C70;margin-bottom:4px}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5px}
 .pcel{aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;
   border:1px solid rgba(240,176,58,.24);border-radius:2px;background:rgba(240,176,58,.05);
   font-family:"IBM Plex Mono",monospace;font-size:7px;letter-spacing:.02em;line-height:1.05;
@@ -435,12 +437,33 @@ table.spec td:first-child{font-family:"IBM Plex Mono",monospace;font-size:10.5px
 .pcel.d{background:#BF5700;border-color:#BF5700;color:#fff}
 .pcel.hit{box-shadow:0 0 0 1.5px #fff inset,0 0 8px rgba(255,255,255,.7)}
 .pcel.win{background:#F0B03A;border-color:#F0B03A;color:#1A1206}
-.pfoot{display:flex;align-items:baseline;justify-content:space-between;margin-top:7px}
-.ppts{font-family:"Anton",sans-serif;font-size:17px;line-height:1;color:#F0B03A}
+.pcel.pop{background:#FFFFFF;border-color:#FFFFFF;color:#1A1206;
+  box-shadow:0 0 9px rgba(255,255,255,.75)}
+
+/* the reward card — the personal half of the win */
+.pprize{position:absolute;inset:0;z-index:4;padding:7px 7px;text-align:center;
+  background:linear-gradient(168deg,#F5BC4E,#C9922B 72%,#B07F22);color:#1A1206;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  transform:translateY(104%);transition:transform .52s cubic-bezier(.2,.86,.26,1)}
+.pprize.on{transform:none}
+.pprize .kick{font-family:"IBM Plex Mono",monospace;font-size:5.8px;letter-spacing:.2em;
+  text-transform:uppercase;opacity:.72}
+.pprize .star{font-family:"Anton",sans-serif;font-size:13px;line-height:1.05;margin:0}
+.pprize .big{font-family:"Anton",sans-serif;font-size:15px;line-height:.98;text-transform:uppercase;
+  letter-spacing:.01em;margin-top:1px}
+.pprize .sub{font-family:"IBM Plex Sans",sans-serif;font-size:6.6px;opacity:.82;margin-top:2px}
+.pprize .code{margin-top:4px;font-family:"IBM Plex Mono",monospace;font-size:6.6px;letter-spacing:.14em;
+  background:#1A1206;color:#F0B03A;padding:3px 7px;border-radius:3px}
+.pprize .fine{font-family:"IBM Plex Mono",monospace;font-size:5.2px;letter-spacing:.1em;
+  opacity:.7;margin-top:3px}
+.pprize .save{margin-top:5px;font-family:"IBM Plex Mono",monospace;font-size:5.8px;letter-spacing:.13em;
+  text-transform:uppercase;border:1px solid rgba(26,18,6,.45);border-radius:3px;padding:3px 10px}
+.pfoot{display:flex;align-items:baseline;justify-content:space-between;margin-top:5px}
+.ppts{font-family:"Anton",sans-serif;font-size:15px;line-height:1;color:#F0B03A}
 .pdelta{font-family:"IBM Plex Mono",monospace;font-size:7px;letter-spacing:.1em;color:#7FC08A;opacity:0}
-.pbtn{margin-top:6px;text-align:center;font-family:"IBM Plex Mono",monospace;font-size:6.6px;
-  letter-spacing:.13em;text-transform:uppercase;color:#8A7C70;border:1px solid #2A231C;
-  border-radius:3px;padding:4px 0}
+.pbtn{margin-top:4px;text-align:center;font-family:"IBM Plex Mono",monospace;font-size:6.2px;
+  letter-spacing:.12em;text-transform:uppercase;color:#8A7C70;border:1px solid #2A231C;
+  border-radius:3px;padding:3px 0}
 .pbtn.live{background:#BF5700;border-color:#BF5700;color:#fff}
 .pbtn.won{background:#F0B03A;border-color:#F0B03A;color:#1A1206}
 
@@ -464,18 +487,41 @@ table.spec td:first-child{font-family:"IBM Plex Mono",monospace;font-size:10.5px
 
 /* the announcement bubble, drawn flat so it stays readable */
 .pa{position:absolute;left:26px;top:78px;width:336px}
-.bub{position:relative;background:#F4EEE2;color:#14110E;border-radius:12px;padding:11px 13px;
-  font-family:"IBM Plex Sans",sans-serif;font-size:13px;line-height:1.35;font-weight:500;
-  box-shadow:0 14px 30px rgba(0,0,0,.55);opacity:0;transform:translateY(8px) scale(.94);
+.bub{position:relative;background:#0B0A09;color:#F2ECE1;border-radius:12px;padding:11px 13px;
+  border:1px solid #33291F;
+  font-family:"IBM Plex Sans",sans-serif;font-size:13px;line-height:1.35;font-weight:400;
+  box-shadow:0 14px 34px rgba(0,0,0,.7);opacity:0;transform:translateY(8px) scale(.94);
   transform-origin:16px 100%;transition:opacity .18s ease,transform .26s cubic-bezier(.2,.9,.3,1)}
 .bub.on{opacity:1;transform:none}
-.bub::after{content:"";position:absolute;left:20px;bottom:-9px;width:0;height:0;
-  border:10px solid transparent;border-top-color:#F4EEE2;border-bottom:0}
+/* the tail is two stacked triangles so the 1px border reads round the point too */
+.bub::before,.bub::after{content:"";position:absolute;left:20px;width:0;height:0;
+  border:10px solid transparent;border-bottom:0}
+.bub::before{bottom:-10px;border-top-color:#33291F}
+.bub::after{bottom:-9px;border-width:9px;border-bottom:0;border-top-color:#0B0A09}
 .bub b{display:block;font-family:"IBM Plex Mono",monospace;font-size:8px;letter-spacing:.16em;
-  text-transform:uppercase;color:#8A7C70;margin-bottom:4px;font-weight:600}
+  text-transform:uppercase;color:#F0B03A;margin-bottom:4px;font-weight:600}
 
 /* room hud */
-.hud{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;margin-top:8px}
+.hud{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start;margin-top:8px;
+  height:58px;align-content:start;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.hud::-webkit-scrollbar{width:6px}
+.hud::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+/* tighter chips on narrower windows so two rows keep fitting */
+@media (max-width:1500px){
+  .lchip,.igrp{font-size:8.2px;letter-spacing:.09em;padding:4px 7px}
+  .lchip i{width:8px;height:8px}
+  .legend,.inspect{gap:6px}
+}
+/* below this the two chip groups stack as single rows that scroll sideways,
+   so the HUD is always exactly two rows tall and the room never shifts */
+@media (max-width:1400px){
+  .hud{grid-template-columns:1fr;gap:5px;overflow:hidden}
+  .legend,.inspect{flex-wrap:nowrap;justify-content:flex-start;
+    overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .legend::-webkit-scrollbar,.inspect::-webkit-scrollbar{display:none}
+  .lchip,.igrp{flex:none}
+}
 .legend{display:flex;gap:8px;flex-wrap:wrap}
 .lchip{display:flex;align-items:center;gap:7px;border:1px solid var(--hair);padding:5px 9px;
   font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#B9AEA1}
@@ -497,7 +543,7 @@ table.spec td:first-child{font-family:"IBM Plex Mono",monospace;font-size:10.5px
   text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden}
 .scrub .bseg.now{background:rgba(240,176,58,.10);color:var(--cue)}
 .scrub .phead{position:absolute;top:0;bottom:0;width:2px;background:var(--cue);z-index:3}
-.rnarr{display:flex;align-items:center;gap:12px;margin-top:8px;min-height:22px}
+.rnarr{display:flex;align-items:flex-start;gap:12px;margin-top:8px;height:38px;overflow:hidden}
 .rnarr .tagpill{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
   padding:4px 9px;border:1px solid var(--cue);color:var(--cue);white-space:nowrap}
 .rnarr .t{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.04em;color:#C4B9AC;line-height:1.5}
@@ -514,7 +560,7 @@ table.spec td:first-child{font-family:"IBM Plex Mono",monospace;font-size:10.5px
   .axy{display:none}
   .lane{grid-template-columns:1fr;gap:8px}
 }
-html.nomotion .word,html.nomotion .canvas{transition:none !important}
+html.nomotion .word,html.nomotion .canvas,html.nomotion .phone{transition:none !important}
 html.nomotion .exp,html.nomotion .ph,html.nomotion .sweep,
 html.nomotion .cd .wv,html.nomotion .tv .fx *{animation:none !important}
 </style>
@@ -850,6 +896,16 @@ html.nomotion .cd .wv,html.nomotion .tv .fx *{animation:none !important}
               <div class="pgrid" id="ph-grid"></div>
               <div class="pfoot"><span class="ppts" id="ph-pts">1240</span><span class="pdelta" id="ph-delta">+150</span></div>
               <div class="pbtn" id="ph-btn">Card is live</div>
+              <div class="pprize" id="ph-prize">
+                <span class="kick">Stadium Squares</span>
+                <span class="star">&#9733;</span>
+                <span class="kick">You won</span>
+                <span class="big">Free<br>Appetizer</span>
+                <span class="sub">on your next visit</span>
+                <span class="code">SQ-1390-MR</span>
+                <span class="fine">Valid 30 days &middot; Table 12</span>
+                <span class="save">Save to wallet</span>
+              </div>
             </div>
           </div>
         </div>
@@ -1729,7 +1785,9 @@ const roomSim = (function(){
   const phGrid=document.getElementById("ph-grid");
   const phPts=document.getElementById("ph-pts"), phDelta=document.getElementById("ph-delta");
   const phBtn=document.getElementById("ph-btn"), phLive=document.getElementById("ph-live");
+  const phPrize=document.getElementById("ph-prize");
   const bub=document.getElementById("bub");
+  const phoneEl=document.querySelector(".phone");
   (function(){
     phGrid.innerHTML = SQ.map(function(s,i){
       return '<div class="pcel">'+s+'</div>';
@@ -1743,7 +1801,10 @@ const roomSim = (function(){
     phCels.forEach(function(c,i){
       const won   = m.win && WINLINE.indexOf(i)>=0;
       const daub  = PRE.indexOf(i)>=0 || (m.hit && i===0);
-      c.className = "pcel"+(won?" win":(daub?" d":""))+(m.hit && i===0 && !m.win ? " hit":"");
+      const lit   = m.allpop || (m.cascade!=null &&
+                    i <= Math.floor(m.cascade*(phCels.length-1)));
+      c.className = "pcel"+(won?" win":(daub?" d":""))+
+                    (m.hit && i===0 && !m.win ? " hit":"")+(lit?" pop":"");
     });
     phPts.textContent=m.pts;
     phDelta.textContent=m.dtxt;
@@ -1752,6 +1813,7 @@ const roomSim = (function(){
     phBtn.className="pbtn"+(m.btnState?" "+m.btnState:"");
     phLive.textContent=m.live;
     phLive.style.background=m.liveCol;
+    phPrize.classList.toggle("on", !!m.prize);
   }
   const PH_IDLE={hit:false,win:false,pts:"1,240",dtxt:"",dshow:false,
                  btn:"Card is live",btnState:"",live:"Live",liveCol:"#E23B2E"};
@@ -1775,6 +1837,8 @@ const roomSim = (function(){
      txt:"Score event. TOUCHDOWN TEXAS runs the wall, then the room goes burnt orange."},
     {d:11800, tag:"Texas Fight",
      txt:"Left wall calls, right wall answers, and the quiet side holds bright so the room never goes dark."},
+    {d:13500, tag:"Winner",
+     txt:"The house takes the room to name the night's Stadium Squares winner."},
     {d:7000,  tag:"Release",
      txt:"Receivers back on their own broadcasts, house content restored, mix returned to the held reference."}
   ];
@@ -1787,7 +1851,7 @@ const roomSim = (function(){
 
     const p={bi:bi, tag:b.tag, txt:b.txt, hl:null, audio:false,
              assign:Object.assign({},BASE), canvasIds:null, canvas:null, smode:{}, groups:[],
-             phone:PH_IDLE, say:null, snd:null};
+             phone:PH_IDLE, say:null, snd:null, phoneUp:false};
     Object.keys(ST).forEach(function(k){ p.smode[k]={mode:"feed"}; });
 
     const arm  = function(){ p.canvasIds=JUMBO; JUMBO.forEach(function(id){ p.assign[id]="BB"; }); };
@@ -1912,6 +1976,7 @@ const roomSim = (function(){
       const CUT=900, HIT=1500, POP=420, WIN=3400, T1=1700, T2=2700;
       if(lt<CUT){
         p.txt="D3 and D2 are on the same game. A patron's bingo square is one play away.";
+        p.phoneUp=true;
         p.phone={hit:false,win:false,pts:"1,240",dtxt:"",dshow:false,
                  btn:"One square to go",btnState:"",live:"Live",liveCol:"#E23B2E"};
       } else {
@@ -1927,6 +1992,7 @@ const roomSim = (function(){
           ? "Line complete. D3's four screens all show the card, D2's three all show the player — each receiver still perfectly in step with itself."
           : "D3 carries the card, D2 carries the player who hit it. Same broadcast underneath, two receivers, two independent switches.";
         p.snd = win ? "bingo:win" : (hitOn ? "bingo:hit" : null);
+        p.phoneUp=true;
         p.phone = win
           ? {hit:true,win:true,pts:"1,390",dtxt:"Bingo · +150",dshow:true,
              btn:"Bingo — claim at the bar",btnState:"won",live:"Winner",liveCol:"#F0B03A"}
@@ -2020,7 +2086,53 @@ const roomSim = (function(){
           " — the quiet side holds bright so the room never goes dark.";
     }
 
-    if(bi===8 && lt<2600){
+    else if(bi===8){
+      /* naming the winner — canvas plus all eight receivers, and her phone comes back up */
+      arm(); p.audio=true; p.phoneUp=true;
+      const A=1800, B=4100, C=6300, CAS=7600, POP=8200;
+      const AMB="#F0B03A", DARK="#0A0908", INK="#1A1206";
+      const ph={hit:true,win:true,pts:"1,390",dtxt:"Winner · +150",dshow:true,
+                btn:"Claim at the bar",btnState:"won",live:"Winner",liveCol:AMB};
+      if(lt>=C && lt<CAS){ ph.cascade=(lt-C)/(CAS-C); }
+      else if(lt>=CAS && lt<POP){ ph.allpop=true; }
+      else if(lt>=POP){ ph.allpop=true; ph.prize=true; ph.live="Reward"; }
+      p.phone=ph;
+      if(lt<A){
+        p.canvas={mode:"run", text:"Winner", prog:lt/A, bg:AMB, fg:INK, fit:0.78};
+        card(ALL,"Bingo",DARK,AMB);
+        p.snd="win:in";
+        p.say={who:"House PA",txt:"And your Stadium Squares winner tonight…"};
+        p.txt="The house claims the whole room — six canvas outputs and all eight receivers.";
+      } else if(lt<B){
+        p.canvas={mode:"run", text:"Marisol R.", prog:(lt-A)/(B-A), bg:DARK, fg:AMB, fit:0.78};
+        card(ALL,"Table 12",AMB,INK);
+        p.snd="win:name";
+        p.say={who:"House PA",txt:"Marisol R. — table twelve. Come see us at the bar."};
+        p.txt="Her name across the jumbotron, her table on every wall screen.";
+      } else if(lt<C){
+        const s=Math.floor((lt-B)/520)%2;
+        p.canvas={mode:"hold", text:"1,390", bg:DARK, fg:AMB, fit:0.78};
+        card(ALL,"Winner", s?"#C9922B":AMB, INK);
+        p.snd="win:pts";
+        p.say={who:"House PA",txt:"Marisol R. — table twelve. Come see us at the bar."};
+        p.txt="Final score 1,390 — and the card that got her there is still in her hand.";
+      } else if(lt<POP){
+        p.canvas={mode:"hold", text:"Winner", bg:AMB, fg:INK, fit:0.78};
+        card(ALL,"Bingo",DARK,AMB);
+        p.snd="win:cascade";
+        p.say={who:"House PA",txt:"Marisol — check your phone."};
+        p.txt="Her card lights up square by square, and the reward lands on the phone that played it.";
+      } else {
+        const s=Math.floor((lt-POP)/620)%2;
+        p.canvas={mode:"hold", text:"On Us", bg:s?"#C9922B":AMB, fg:INK, fit:0.78};
+        card(ALL,"Free App",DARK,AMB);
+        p.snd="win:prize";
+        p.say={who:"House PA",txt:"A free appetizer on your next visit — on the house. Come see us again."};
+        p.txt="A free appetizer on her next visit. The room made the moment; the phone makes her come back.";
+      }
+    }
+
+    if(bi===9 && lt<2600){
       p.say={who:"House PA",txt:"Back to the game. Squares stay live all night."};
       if(lt<130) p.snd="release";
     }
@@ -2065,6 +2177,11 @@ const roomSim = (function(){
     else if(key==="td:blast"){ Snd.blast(); }
     else if(key==="td:roar") Snd.roar(2.0);
     else if(k==="chant")Snd.thump();
+    else if(key==="win:in") Snd.ding();
+    else if(key==="win:name"){ Snd.chime(); setTimeout(function(){Snd.ding();},220); }
+    else if(key==="win:pts") Snd.chime();
+    else if(key==="win:cascade") Snd.whoosh();
+    else if(key==="win:prize"){ Snd.ding(); setTimeout(function(){Snd.chime();},300); }
     else if(k==="release")Snd.chime();
   }
   function paint(ms){
@@ -2157,6 +2274,7 @@ const roomSim = (function(){
     }).join("") + (p.audio ? '<span class="igrp aud">Audio claimed</span>' : "");
 
     paintPhone(p.phone||PH_IDLE);
+    phoneEl.classList.toggle("up", !!p.phoneUp);
 
     /* the speaker lights only while BarBoards holds the audio bus */
     if(els.spk){
@@ -2254,12 +2372,31 @@ const roomSim = (function(){
   const scaler=document.getElementById("roomscaler"), stage=document.getElementById("roomstage");
   /* the stage box is 1500x600 of layout, but the 3D projection of the near wall
      edges is 1460 wide — that is what has to touch the window edges. */
-  const VIS_W = 1460, KEEP_H = 566;
+  const VIS_W = 1460, KEEP_H = 556;
+  /* Lowest TV edge in stage coordinates — every screen in the room ends above this. */
+  const TV_BOTTOM = 400;
+  /* On a tall window the visible area runs well below the room's floor, so pinning the
+     phone directly under the screens leaves a dead gap. Sit it midway instead. */
+  function placePhone(s){
+    const r=scaler.getBoundingClientRect();
+    if(!r.height||!s||!phoneEl) return;
+    const stageH = stage.offsetHeight || 640;
+    const visBot = stageH/2 + (r.height/s)/2;      /* stage box is centred in the scaler */
+    const ph = (phoneEl.offsetHeight || 206) + 8;  /* allow for the slight rotation */
+    let top = (TV_BOTTOM + visBot)/2 - ph/2;       /* midpoint of the gap */
+    top = Math.min(top, visBot - ph + 8);          /* never more than the tip clipped */
+    top = Math.max(TV_BOTTOM + 4, top);            /* never over a screen */
+    phoneEl.style.top = Math.round(top)+"px";
+    /* park it far enough down to clear the frame — a fixed percentage is not enough
+       on a tall window, where the visible area runs well below the room */
+    phoneEl.style.setProperty("--park", Math.round(Math.max(160, visBot-top+24))+"px");
+  }
   function fit(){
     const r=scaler.getBoundingClientRect();
     if(!r.width||!r.height) return;
     const s=Math.min(r.width/VIS_W, r.height/KEEP_H);
     stage.style.transform="scale("+s+")";
+    placePhone(s);
   }
   window.addEventListener("resize",fit);
   /* the HUD wraps to more rows on narrow windows, which shrinks the scaler after
